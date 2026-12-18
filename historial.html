@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Historial Médico - Clínica Vida Plena</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #007bff;
+    }
+    .historial {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 600px;
+      margin: 20px auto;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .historial p {
+      margin: 8px 0;
+    }
+    .label {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Historial Médico</h1>
+  <div id="contenedorHistoriales">Cargando historiales médicos...</div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import {
+      getFirestore, collection, getDocs, getDoc, doc
+    } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAqxBk2-ylLKAb77_FYAlTl3HyV7kdtdSQ",
+      authDomain: "citas-medicas-de-una-clinica.firebaseapp.com",
+      projectId: "citas-medicas-de-una-clinica",
+      storageBucket: "citas-medicas-de-una-clinica.appspot.com",
+      messagingSenderId: "369622829616",
+      appId: "1:369622829616:web:e220a3057664b45131fbf5",
+      measurementId: "G-RHJ3L6BVH3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const contenedor = document.getElementById("contenedorHistoriales");
+
+    async function cargarHistoriales() {
+      try {
+        const historialRef = collection(db, "HistorialesMedicos");
+        const snapshot = await getDocs(historialRef);
+
+        if (snapshot.empty) {
+          contenedor.innerHTML = "<p>No hay historiales médicos registrados.</p>";
+          return;
+        }
+
+        contenedor.innerHTML = ""; // Limpiar contenido inicial
+
+        for (const docHistorial of snapshot.docs) {
+          const historial = docHistorial.data();
+
+          // Obtener nombre del médico
+          let nombreMedico = "Desconocido";
+          if (historial.id_medico) {
+            const medDoc = await getDoc(doc(db, "Usuarios", historial.id_medico));
+            if (medDoc.exists()) {
+              const medData = medDoc.data();
+              nombreMedico = `${medData.nombre || ""} ${medData.apellido || ""}`.trim();
+            }
+          }
+
+          // Obtener nombre del paciente
+          let nombrePaciente = "Desconocido";
+          if (historial.id_paciente) {
+            const pacDoc = await getDoc(doc(db, "Usuarios", historial.id_paciente));
+            if (pacDoc.exists()) {
+              const pacData = pacDoc.data();
+              nombrePaciente = `${pacData.nombre || ""} ${pacData.apellido || ""}`.trim();
+            }
+          }
+
+          let idcita = "Desconocido";
+if (historial.id_cita) {
+  const citaDoc = await getDoc(doc(db, "citas", historial.id_cita));
+  if (citaDoc.exists()) {
+    const citaData = citaDoc.data();
+    idcita = `${citaData.idcita || historial.id_cita}`;
+  }
+}
+
+
+         
+
+          // Crear bloque HTML
+          const div = document.createElement("div");
+          div.className = "historial";
+          div.innerHTML = `
+            <p><span class="label">Diagnóstico:</span> ${historial.diagnostico || "N/A"}</p>
+            <p><span class="label">Receta:</span> ${historial.receta || "N/A"}</p>
+            <p><span class="label">Fecha de Registro:</span> ${historial.fecha_registro?.toDate().toLocaleString() || "N/A"}</p>
+            <p><span class="label">Médico Tratante:</span> ${nombreMedico}</p>
+            <p><span class="label">Paciente:</span> ${nombrePaciente}</p>
+            <p><span class="label">ID Cita:</span> ${historial.id_cita || "N/A"}</p>
+          `;
+          contenedor.appendChild(div);
+        }
+      } catch (error) {
+        console.error("Error al cargar historiales:", error);
+        contenedor.innerHTML = "<p>Error al cargar los historiales médicos.</p>";
+      }
+    }
+
+    cargarHistoriales();
+  </script>
+</body>
+</html>

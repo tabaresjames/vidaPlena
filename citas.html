@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Módulo Citas - Clínica Vida Plena</title>
+<style>
+  body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+  h1 {
+    text-align: center;
+    color: #007bff;
+    margin-bottom: 1rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.1);
+    margin-top: 20px; /* Added for spacing */
+  }
+  thead {
+    background-color: #007bff;
+    color: white;
+  }
+  th, td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+  }
+  tbody tr:hover {
+    background-color: #f1faff;
+  }
+  button {
+    padding: 8px 14px;
+    background-color: #007bff;
+    border: none;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.25s ease;
+    margin-right: 5px; /* Added for spacing between buttons */
+  }
+  button:hover {
+    background-color: #0056b3;
+  }
+</style>
+</head>
+<body>
+<h1>Módulo Citas - Clínica Vida Plena</h1>
+<table id="citasTable" aria-label="Tabla de citas">
+  <thead>
+    <tr>
+      <th>Fecha y Hora</th>
+      <th>Estado</th>
+      <th>Nombre del Paciente</th>
+      <th>Nombre del Médico Principal</th>
+      <th>Monto de Consulta</th>
+      <th>Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    </tbody>
+</table>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs,
+    query,
+    where,
+    doc,
+    updateDoc,
+    getDoc
+  } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+  // Configuración de Firebase (asegúrate que estos datos sean correctos para tu proyecto)
+  const firebaseConfig = {
+    apiKey: "AIzaSyAqxBk2-ylLKAb77_FYAlTl3HyV7kdtdSQ",
+    authDomain: "citas-medicas-de-una-clinica.firebaseapp.com",
+    projectId: "citas-medicas-de-una-clinica",
+    storageBucket: "citas-medicas-de-una-clinica.appspot.com",
+    messagingSenderId: "369622829616",
+    appId: "1:369622829616:web:e220a3057664b45131fbf5",
+    measurementId: "G-RHJ3L6BVH3"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const citasTableBody = document.querySelector("#citasTable tbody");
+
+  /**
+   * Carga y muestra las citas en la tabla.
+   */
+  async function cargarCitas() {
+    citasTableBody.innerHTML = ""; // Limpiar la tabla antes de cargar nuevas citas
+    try {
+      const citasRef = collection(db, "citas");
+      const citasSnapshot = await getDocs(citasRef);
+
+      if (citasSnapshot.empty) {
+        let row = citasTableBody.insertRow();
+        let cell = row.insertCell();
+        cell.colSpan = 6;
+        cell.textContent = "No hay citas registradas.";
+        cell.style.textAlign = "center";
+        return;
+      }
+
+      for (const docItem of citasSnapshot.docs) {
+   // ... dentro del bucle for (const docItem of citasSnapshot.docs) {
+  const cita = docItem.data();
+  const idCita = docItem.id; // idCita es un string (ID del documento)
+
+  console.log("--- Procesando cita con ID:", idCita); // AGREGAR ESTO
+  console.log("Datos de la cita:", cita); // AGREGAR ESTO
+
+  // --- Obtener datos del Paciente ---
+  let nombrePaciente = "Desconocido";
+  if (cita.id_paciente) {
+    console.log("ID del paciente en la cita (cita.id_paciente):", cita.id_paciente); // AGREGAR ESTO
+    const pacienteDoc = await getDoc(doc(db, "Usuarios", cita.id_paciente));
+    if (pacienteDoc.exists()) {
+      const pacData = pacienteDoc.data();
+      console.log("Datos del paciente encontrados:", pacData); // AGREGAR ESTO
+      nombrePaciente = `${pacData.nombre || ''} ${pacData.apellido || ''}`.trim();
+    } else {
+      console.warn(`Paciente con ID ${cita.id_paciente} no encontrado.`);
+    }
+  }
+
+  // --- Obtener datos del Médico Principal ---
+  let nombreMedico = "Desconocido";
+  const citaMedicosRef = collection(db, "cita_medicos");
+
+  // VERIFICAR ESTA LÍNEA CRÍTICA
+  // Si en cita_medicos.id_cita guardaste el ID del DOCUMENTO de la CITA, usa idCita
+  console.log("Buscando en cita_medicos para id_cita:", idCita); // AGREGAR ESTO
+  const qMedico = query(citaMedicosRef, where("id_cita", "==", idCita), where("principal", "==", 1));
+
+  // Si en cita_medicos.id_cita guardaste el CAMPO 'id_cita' de la CITA (ej: "1", "2"), usarías:
+  // const qMedico = query(citaMedicosRef, where("id_cita", "==", cita.id_cita), where("principal", "==", 1));
+  // Pero según tus últimas capturas, 'id_cita' en 'citas' es el ID de documento, así que la primera opción debería ser correcta.
+
+  const medicoSnapshot = await getDocs(qMedico);
+
+  if (!medicoSnapshot.empty) {
+    const medicoData = medicoSnapshot.docs[0].data();
+    console.log("Datos del médico principal encontrados en cita_medicos:", medicoData); // AGREGAR ESTO
+    if (medicoData.id_medico) {
+      console.log("ID del médico en cita_medicos:", medicoData.id_medico); // AGREGAR ESTO
+      const medicoDoc = await getDoc(doc(db, "Usuarios", medicoData.id_medico));
+      if (medicoDoc.exists()) {
+        const medData = medicoDoc.data();
+        console.log("Datos del médico encontrados en Usuarios:", medData); // AGREGAR ESTO
+        nombreMedico = `${medData.nombre || ''} ${medData.apellido || ''}`.trim();
+      } else {
+        console.warn(`Médico con ID ${medicoData.id_medico} no encontrado en Usuarios.`);
+      }
+    }
+  } else {
+    console.warn(`No se encontró médico principal en cita_medicos para la cita ${idCita}.`); // AGREGAR ESTO
+  }
+// ... resto del códigof
+
+        // Formatear fecha y hora
+        const fechaHora = cita.fecha_hora?.toDate ? cita.fecha_hora.toDate().toLocaleString() : cita.fecha_hora || 'N/A';
+        // Formatear monto
+        const monto = cita.monto_consulta !== undefined ? Number(cita.monto_consulta).toFixed(2) : '0.00';
+
+        const row = citasTableBody.insertRow();
+        row.innerHTML = `
+          <td>${fechaHora}</td>
+          <td>${cita.estado || 'Pendiente'}</td>
+          <td>${nombrePaciente}</td>
+          <td>${nombreMedico}</td>
+          <td>$ ${monto}</td>
+          <td>
+            <button onclick="confirmarCita('${idCita}')">Confirmar</button>
+            <button onclick="cancelarCita('${idCita}')">Cancelar</button>
+            <button onclick="marcarComoRealizada('${idCita}')">Realizada</button>
+            <a href="historial.html?id=${idCita}">
+             <button>Ver Detalle</button>
+            </a>
+
+          </td>
+        `;
+      }
+
+    } catch(error) {
+      console.error("Error cargando citas:", error);
+      citasTableBody.innerHTML = "<tr><td colspan='6' style='text-align:center; color:red;'>Error cargando citas. Por favor, revisa la consola para más detalles.</td></tr>";
+    }
+  }
+
+  // --- Funciones para acciones de citas ---
+
+  /**
+   * Confirma una cita.
+   * @param {string} idCita El ID del documento de la cita.
+   */
+  window.confirmarCita = async function(idCita) {
+    try {
+      const citaRef = doc(db, "citas", idCita);
+      await updateDoc(citaRef, { estado: "Confirmada" });
+      alert("Cita confirmada exitosamente.");
+      cargarCitas(); // Recargar la tabla para ver el cambio
+    } catch(e){
+      alert("Error al confirmar cita. Consulta la consola para más información.");
+      console.error("Error al confirmar cita:", e);
+    }
+  };
+
+  /**
+   * Cancela una cita.
+   * @param {string} idCita El ID del documento de la cita.
+   */
+  window.cancelarCita = async function(idCita) {
+    try {
+      const citaRef = doc(db, "citas", idCita);
+      await updateDoc(citaRef, { estado: "Cancelada" });
+      alert("Cita cancelada exitosamente.");
+      cargarCitas();
+    } catch(e){
+      alert("Error al cancelar cita. Consulta la consola para más información.");
+      console.error("Error al cancelar cita:", e);
+    }
+  };
+
+  /**
+   * Marca una cita como realizada.
+   * @param {string} idCita El ID del documento de la cita.
+   */
+  window.marcarComoRealizada = async function(idCita) {
+    try {
+      const citaRef = doc(db, "citas", idCita);
+      await updateDoc(citaRef, { estado: "Realizada" });
+      alert("Cita marcada como realizada exitosamente.");
+      cargarCitas();
+    } catch(e){
+      alert("Error al marcar cita como realizada. Consulta la consola para más información.");
+      console.error("Error al marcar como realizada:", e);
+    }
+  };
+
+  /**
+   * Función para ver el detalle de una cita.
+   * Por ahora solo muestra un alert, aquí se debería implementar una vista más completa.
+   * @param {string} idCita El ID del documento de la cita.
+   */
+  window.verDetalleCita = function(idCita) {
+    indow.location.href = `historial.html?id=${idCita}`;
+    // Podrías abrir una ventana modal o redirigir a otra página para mostrar los detalles.
+  };
+
+  // Cargar las citas al cargar la página
+  cargarCitas();
+  /**
+ * Redirige a historial.html con el ID de la cita.
+ * @param {string} idCita 
+ */
+
+</script>
+
+</body>
+</html>

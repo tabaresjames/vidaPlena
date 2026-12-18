@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clínica Médica - Administración</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <link rel="stylesheet" href="styke.css">
+
+    <script src="firebase-init.js"></script>
+    <script src="disponibilidad.js"></script>
+    <script src="especialidades.js"></script>
+    <script src="usuarios.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Panel de Administración de la Clínica</h1>
+    <h1>Vida Plena</h1>
+
+    <div class="module" id="disponibilidad-module">
+        <h2>Módulo de Disponibilidad</h2>
+        <h3>Añadir Disponibilidad</h3>
+        <label for="disponibilidad-medico-id">ID Médico:</label>
+        <input type="number" id="disponibilidad-medico-id" placeholder="Ej: 1">
+        <br>
+        <label for="disponibilidad-dia">Día de la semana:</label>
+        <input type="text" id="disponibilidad-dia" placeholder="Selecciona un día">
+        <br>
+        <label for="disponibilidad-hora-inicio">Hora Inicio (HH:MM):</label>
+        <input type="text" id="disponibilidad-hora-inicio" placeholder="HH:MM">
+        <br>
+        <label for="disponibilidad-hora-fin">Hora Fin (HH:MM):</label>
+        <input type="text" id="disponibilidad-hora-fin" placeholder="HH:MM">
+        <br>
+        <button onclick="addDisponibilidad()">Añadir Disponibilidad</button>
+
+        <h3>Disponibilidades Existentes</h3>
+        <div id="disponibilidades-list" class="data-list">
+            </div>
+    </div>
+
+    <div class="module" id="especialidades-module">
+        <h2>Módulo de Especialidades</h2>
+        <h3>Añadir Nueva Especialidad</h3>
+        <label for="especialidad-nombre">Nombre de la Especialidad:</label>
+        <input type="text" id="especialidad-nombre" placeholder="Ej: Cardiología">
+        <br>
+        <label for="especialidad-tarifa">Tarifa Base:</label>
+        <input type="number" id="especialidad-tarifa" placeholder="Ej: 500">
+        <br>
+        <button onclick="addEspecialidad()">Añadir Especialidad</button>
+
+        <h3>Especialidades Existentes</h3>
+        <div id="especialidades-list" class="data-list"></div>
+    </div>
+
+    
+
+</body>
+</html>
