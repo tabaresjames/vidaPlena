@@ -18,7 +18,9 @@
     "test:all": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:rules",
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-vida-plena \"node scripts/e2e.mjs\"",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "deploy": "npm run build && firebase deploy --only firestore:rules,firestore:indexes,hosting",
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
   },
   "dependencies": {
     "firebase": "^12.19.0",
