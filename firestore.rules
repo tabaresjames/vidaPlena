@@ -17,6 +17,9 @@ service cloud.firestore {
     // ---- Usuarios ----
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isDoctor());
+      // Directorio de médicos: cualquier usuario autenticado puede verlos (necesario para agendar).
+      // Los perfiles de pacientes y personal NO son visibles entre pacientes.
+      allow read: if signedIn() && resource.data.rol == 'medico' && resource.data.activo == true;
       // Auto-registro: SIEMPRE como paciente y activo; nadie se asigna otro rol.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.rol == 'paciente'
@@ -65,7 +68,8 @@ service cloud.firestore {
       // Paciente solo puede cancelar la suya; el personal y el médico cambian estado.
       allow update: if (signedIn() && resource.data.pacienteId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','canceladaEn'])
-          && request.resource.data.estado == 'cancelada')
+          && request.resource.data.estado == 'cancelada'
+          && request.resource.data.canceladaEn == request.time)  // hora del servidor: no falsificable
         || isStaff()
         || (isDoctor() && resource.data.medicoId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])

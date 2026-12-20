@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { generarSlots, seSolapan, slotId, slotsLibres } from '../../src/lib/slots';
+
+describe('generarSlots', () => {
+  it('genera cada 30 min', () => expect(generarSlots('08:00', '10:00')).toEqual(['08:00', '08:30', '09:00', '09:30']));
+  it('no genera un slot que no cabe', () => expect(generarSlots('08:00', '08:45')).toEqual(['08:00']));
+  it('ventana inválida => vacío', () => expect(generarSlots('10:00', '09:00')).toEqual([]));
+});
+
+describe('slotsLibres', () => {
+  const v = [{ horaInicio: '08:00', horaFin: '10:00' }];
+  const ahora = new Date('2026-12-21T08:40:00');
+  it('quita ocupados', () =>
+    expect(slotsLibres(v, new Set(['08:30']), { fecha: '2027-01-05', ahora })).toEqual(['08:00', '09:00', '09:30']));
+  it('hoy oculta los horarios pasados', () =>
+    expect(slotsLibres(v, new Set(), { fecha: '2026-12-21', ahora })).toEqual(['09:00', '09:30']));
+  it('fecha pasada => nada', () => expect(slotsLibres(v, new Set(), { fecha: '2026-12-01', ahora })).toEqual([]));
+  it('une ventanas sin duplicar', () =>
+    expect(slotsLibres([...v, { horaInicio: '09:00', horaFin: '10:30' }], new Set(), { fecha: '2027-01-05', ahora }))
+      .toEqual(['08:00', '08:30', '09:00', '09:30', '10:00']));
+});
+
+describe('utilidades', () => {
+  it('slotId es determinista', () => expect(slotId('m1', '2026-12-21', '09:00')).toBe('m1_2026-12-21_09:00'));
+  it('detecta solapes', () => {
+    expect(seSolapan({ horaInicio: '08:00', horaFin: '10:00' }, { horaInicio: '09:00', horaFin: '11:00' })).toBe(true);
+    expect(seSolapan({ horaInicio: '08:00', horaFin: '10:00' }, { horaInicio: '10:00', horaFin: '11:00' })).toBe(false);
+  });
+});

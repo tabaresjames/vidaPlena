@@ -1,0 +1,38 @@
+/** Convierte "HH:MM" a minutos desde medianoche. */
+export const toMinutes = (hhmm: string): number => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+export const toHHMM = (min: number): string =>
+  `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/** Id determinista: es lo que impide la doble reserva (ver firestore.rules > reservas). */
+export const slotId = (medicoId: string, fecha: string, hora: string) => `${medicoId}_${fecha}_${hora}`;
+
+/** Genera los horarios de una ventana de disponibilidad, cada `duracion` minutos. */
+export function generarSlots(horaInicio: string, horaFin: string, duracion = 30): string[] {
+  const out: string[] = [];
+  for (let t = toMinutes(horaInicio); t + duracion <= toMinutes(horaFin); t += duracion) out.push(toHHMM(t));
+  return out;
+}
+
+/** Slots libres: quita los ya reservados y, si es hoy, los que ya pasaron. */
+export function slotsLibres(
+  ventanas: { horaInicio: string; horaFin: string }[],
+  ocupados: Set<string>,
+  opts: { fecha: string; ahora?: Date; duracion?: number },
+): string[] {
+  const ahora = opts.ahora ?? new Date();
+  const hoy = ahora.toLocaleDateString('en-CA');
+  const minAhora = ahora.getHours() * 60 + ahora.getMinutes();
+  const set = new Set<string>();
+  for (const v of ventanas) generarSlots(v.horaInicio, v.horaFin, opts.duracion).forEach((s) => set.add(s));
+  return [...set]
+    .filter((s) => !ocupados.has(s))
+    .filter((s) => opts.fecha > hoy || (opts.fecha === hoy && toMinutes(s) > minAhora))
+    .sort();
+}
+
+/** ¿Se solapan dos ventanas del mismo día? Útil para validar al crear disponibilidad. */
+export const seSolapan = (a: { horaInicio: string; horaFin: string }, b: { horaInicio: string; horaFin: string }) =>
+  toMinutes(a.horaInicio) < toMinutes(b.horaFin) && toMinutes(b.horaInicio) < toMinutes(a.horaFin);

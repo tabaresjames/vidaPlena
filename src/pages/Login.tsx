@@ -1,0 +1,36 @@
+import { useState, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthContext';
+
+export default function Login() {
+  const { login, register } = useAuth();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [f, setF] = useState({ nombre: '', apellido: '', email: '', telefono: '', pass: '' });
+  const [err, setErr] = useState('');
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setErr('');
+    try { if (mode === 'login') await login(f.email, f.pass); else await register(f); }
+    catch (x) { setErr(x instanceof Error ? x.message : 'Error'); }
+  }
+  return (
+    <main className="auth">
+      <h1>Vida Plena</h1>
+      <form onSubmit={submit} className="card">
+        <h2>{mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta de paciente'}</h2>
+        {mode === 'register' && <>
+          <label>Nombre<input required value={f.nombre} onChange={set('nombre')} maxLength={80} /></label>
+          <label>Apellido<input required value={f.apellido} onChange={set('apellido')} maxLength={80} /></label>
+          <label>Teléfono<input value={f.telefono} onChange={set('telefono')} inputMode="tel" /></label>
+        </>}
+        <label>Correo<input required type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
+        <label>Contraseña<input required type="password" minLength={6} value={f.pass} onChange={set('pass')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+        {err && <p role="alert" className="error">{err}</p>}
+        <button type="submit">{mode === 'login' ? 'Entrar' : 'Registrarme'}</button>
+        <button type="button" className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+          {mode === 'login' ? '¿Eres paciente nuevo? Crea tu cuenta' : 'Ya tengo cuenta'}
+        </button>
+      </form>
+    </main>
+  );
+}

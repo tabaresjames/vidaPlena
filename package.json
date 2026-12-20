@@ -11,7 +11,11 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "emulators": "firebase emulators:start",
-    "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\""
+    "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "seed": "node scripts/seed.mjs",
+    "demo": "firebase emulators:start --project demo-vida-plena --only auth,firestore",
+    "dev:emu": "VITE_USE_EMULATORS=true vite",
+    "test:all": "npm run lint && npm run typecheck && npm test && npm run test:rules"
   },
   "dependencies": {
     "firebase": "^12.19.0",

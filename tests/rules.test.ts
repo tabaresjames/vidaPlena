@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -42,6 +42,16 @@ describe('Autenticación', () => {
   });
   it('un admin desactivado pierde sus privilegios', async () => {
     await assertFails(setDoc(doc(as('inactivo'), 'especialidades/e1'), { nombre: 'X', tarifaBase: 1 }));
+  });
+});
+
+describe('Directorio de usuarios', () => {
+  it('un paciente puede consultar médicos activos (para agendar)', async () => {
+    await assertSucceeds(getDocs(query(collection(as('pac1'), 'users'), where('rol', '==', 'medico'), where('activo', '==', true))));
+  });
+  it('un paciente NO puede ver el perfil de otro paciente ni listar todos los usuarios', async () => {
+    await assertFails(getDoc(doc(as('pac1'), 'users/pac2')));
+    await assertFails(getDocs(collection(as('pac1'), 'users')));
   });
 });
 
@@ -97,9 +107,12 @@ describe('Citas y reservas', () => {
     await assertSucceeds(setDoc(doc(as('pac2'), 'reservas/med1_2026-12-21_09:30'), { pacienteId: 'pac2', medicoId: 'med1', citaId: 'x' }));
   });
   it('el paciente solo puede cancelar su cita, nada más', async () => {
-    await assertSucceeds(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada' }));
+    await assertSucceeds(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp() }));
     await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { monto: 0 }));
-    await assertFails(updateDoc(doc(as('pac2'), 'citas/c1'), { estado: 'cancelada' }));
+    await assertFails(updateDoc(doc(as('pac2'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp() }));
+  });
+  it('el paciente no puede falsificar la hora de cancelación', async () => {
+    await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: new Date('2020-01-01') }));
   });
   it('el paciente no puede marcarse la cita como realizada', async () => {
     await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'realizada' }));
