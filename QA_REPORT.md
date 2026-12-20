@@ -7,9 +7,10 @@ Método: pruebas adversariales (intentar vulnerar el sistema) escritas **antes**
 
 | Indicador | Resultado |
 |---|---|
-| Pruebas unitarias (lógica de negocio) | 14 / 14 ✅ |
-| Pruebas de reglas de seguridad (emulador) | 52 / 52 ✅ (26 pertenecen a la suite adversarial de esta revisión) |
-| Prueba E2E en navegador (10 escenarios) | ✅ (`tests/e2e/flujo.mjs`) |
+| Formato (Prettier) | ✅ |
+| Pruebas unitarias (lógica de negocio) | 29 / 29 ✅ |
+| Pruebas de reglas de seguridad (emulador) | 58 / 58 ✅ (29 pertenecen a la suite adversarial) |
+| Prueba E2E en navegador (13 escenarios, incluye móvil) | ✅ (`npm run test:e2e`) |
 | Lint + TypeScript estricto + build | ✅ |
 | `npm audit` (dependencias de producción) | 0 vulnerabilidades ✅ |
 | Accesibilidad automática (axe-core, WCAG 2.1 AA) | 0 violaciones en 6 vistas ✅ |
@@ -26,7 +27,7 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ no implementado
 | Criterio | Estado | Evidencia / nota |
 |---|---|---|
 | Vite + TypeScript estricto + ESLint | ✅ | `npm run lint`, `npm run typecheck` |
-| Prettier | 🟡 | Instalado, pero sin configuración ni script aplicado |
+| Prettier / EditorConfig | ✅ | `npm run format:check` (también en CI) |
 | Una sola configuración de Firebase por variables de entorno | ✅ | `src/lib/firebase.ts`, `.env.example` |
 | Referencias rotas y typos corregidos | ✅ | El código viejo queda en `legacy/` tal cual (con sus fallos) como referencia |
 | README real, bilingüe, con cómo correrlo | ✅ | Capturas añadidas; falta el enlace a la demo pública |
@@ -39,6 +40,7 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ no implementado
 | El paciente solo ve lo suyo; historiales protegidos | ✅ | Pruebas `Historias clínicas` y `QA-03/04` |
 | Protección contra XSS | ✅ | React escapa por defecto; E2E inyecta `<img onerror>` y verifica que no se crea |
 | CSP y cabeceras | 🟡 | Verificado con el build de producción en un servidor local con la misma CSP. **No verificado en Firebase Hosting real** (aún no desplegado). SRI no aplica: ya no hay scripts de CDN |
+| Verificación de correo para reservar | ✅ | Reglas exigen `email_verified`; pantalla de verificación; E2E verifica el flujo completo (en el emulador el enlace se toma de su API) |
 | Borrado lógico | ✅ | Ninguna colección permite `delete`; los usuarios se desactivan |
 | Auditoría (quién cambió qué y cuándo) | ❌ | Solo hay `creadaEn`/`canceladaEn`. Pendiente un registro de auditoría |
 
@@ -58,20 +60,20 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ no implementado
 | Agendar sin doble reserva | ✅ | Reserva con ID determinista + reglas. E2E: dos pacientes pulsan el mismo horario a la vez y **solo uno** lo consigue |
 | El precio no lo decide el cliente | ✅ | La regla compara el monto con la tarifa de la especialidad |
 | Solo se agenda en horarios que el médico ofrece | ✅ | Las reglas consultan la disponibilidad |
-| Disponibilidad recurrente, bloqueos y vacaciones | 🟡 | Hay ventanas por fecha, con validación de solapes. No hay horario semanal repetitivo ni bloqueos |
+| Disponibilidad recurrente, bloqueos y vacaciones | 🟡 | ✅ Repetición semanal (hasta 12 semanas), validación de solapes y quitar días (con guarda si hay citas). ❌ Vacaciones por rango: se quitan día a día |
 | Penalización por cancelación tardía (<24 h, 20 %) | 🟡 | Cálculo probado y hora de cancelación del servidor. Es **semiautomática**: recepción la aplica con un clic. Sin Cloud Function, no se penaliza sola ni las inasistencias |
 | La clínica no penaliza al paciente cuando ella cancela | ✅ | Campo `canceladaPor` + regla |
 | Historia clínica (crear, leer, inmutable, una por cita) | ✅ | Pruebas `QA-04` |
-| Exportar historia a PDF | ❌ | Pendiente |
+| Exportar historia a PDF | ✅ | Impresión del navegador con hoja de estilos de impresión (verificado en E2E que se oculta la navegación) |
 | Recordatorios por correo | ❌ | Pendiente (requiere Cloud Functions) |
-| Dashboard de métricas | ❌ | Pendiente |
+| Dashboard de métricas | ✅ | KPIs, tasas y gráficos por estado/especialidad/médico; cálculos puros con 12 pruebas |
 
 ### Fase 4: Calidad y experiencia
 | Criterio | Estado | Evidencia / nota |
 |---|---|---|
-| Componentes, sin `alert`/`prompt` | 🟡 | Mensajes en pantalla. Queda un `confirm` nativo al cancelar con menos de 24 h |
+| Componentes, sin `alert`/`prompt`/`confirm` | ✅ | Mensajes en pantalla y diálogo accesible (`<dialog>`) |
 | Accesibilidad AA | 🟡 | axe-core: 0 violaciones en 6 vistas. Sin auditoría manual ni prueba con lector de pantalla |
-| Responsive | 🟡 | Tablas con scroll horizontal y rejilla flexible; **solo verificado en escritorio (1280 px)** |
+| Responsive | ✅ | Verificado a 390 px (sin desbordamiento; tablas como tarjetas) y comprobado en la E2E |
 | Pruebas unitarias + E2E + CI | 🟡 | CI en GitHub Actions **ejecutado con éxito** (lint, tipos, unitarias, 52 de reglas y build). La E2E aún no corre en CI |
 
 ### Fase 5: Despliegue
@@ -104,6 +106,8 @@ Los hallazgos 1 a 11 son brechas de las reglas de seguridad: se **demostraron co
 | 16 | Baja | Penalizaciones mostraba un ID interno en vez de la fecha de la cita | Corregido |
 | 17 | Baja | Contraseña mínima de 6 caracteres | Subida a 8 |
 | 18 | Media | `@grpc/grpc-js` vulnerable (solo Node; no va al navegador) | Resolución forzada a ≥ 1.14.7: producción en 0 vulnerabilidades |
+| 20 | Baja | En móvil las acciones de la tabla de citas quedaban fuera de pantalla | Tablas como tarjetas apiladas en pantallas angostas |
+| 21 | Baja | En móvil las barras del dashboard eran ilegibles | Barras a todo el ancho |
 | 19 | Info | La configuración real del proyecto Firebase antiguo estaba en `legacy/` | Sustituida por marcadores `REDACTED_*` (el historial de git la conserva; ver riesgo R1) |
 
 ## 4. Riesgos y brechas abiertas
@@ -111,7 +115,7 @@ Los hallazgos 1 a 11 son brechas de las reglas de seguridad: se **demostraron co
 | # | Sev. | Riesgo | Recomendación |
 |---|---|---|---|
 | R1 | **Alta (acción tuya)** | El proyecto Firebase **antiguo** (`citas-medicas-de-una-clinica`) tuvo su configuración publicada en GitHub, y no sabemos qué reglas tiene su Firestore. El historial de git conserva esos valores | Abre su consola: si las reglas son abiertas, ciérralas (`allow read, write: if false`) o elimina el proyecto. Restringe o rota la apiKey |
-| R2 | Media | **Auto-registro sin verificación de correo.** Cualquiera crea una cuenta de paciente | Exigir `email_verified` en las reglas y enviar el correo de verificación |
+| R2 | ~~Media~~ **Cerrado** | Auto-registro sin verificación de correo | Resuelto: las reglas exigen `email_verified` para reservar. Sigue abierto el abuso con correos desechables verificados (ver R3) |
 | R3 | Media | **Sin App Check ni límites de uso.** Un paciente podría reservar todos los horarios de un médico, o automatizar registros | Activar App Check y limitar citas activas por paciente (Cloud Function) |
 | R4 | Media | Las reglas no impiden reservar horarios **pasados** ni crear disponibilidad en el pasado (la interfaz sí los oculta) | Validar contra `request.time` o limpiar disponibilidad vencida con una función |
 | R5 | Baja | `pacienteNombre` y `medicoNombre` los envía el cliente: un paciente podría poner un nombre falso en su cita | Cloud Function que los rellene desde `users` |
@@ -125,8 +129,10 @@ Los hallazgos 1 a 11 son brechas de las reglas de seguridad: se **demostraron co
 ## 5. Cómo reproducir esta revisión
 
 ```bash
-npm run test:all                       # lint + tipos + unitarias + 52 pruebas de reglas
+npm run test:all    # formato + lint + tipos + unitarias + pruebas de reglas
+npm run test:e2e    # E2E: levanta emuladores, datos y servidor, y corre el navegador
+
+# Para verlo a mano:
 npm run demo                           # emuladores (terminal 1)
 npm run seed && npm run dev:emu        # datos + app (terminal 2)
-node tests/e2e/flujo.mjs               # E2E en navegador (terminal 3)
 ```

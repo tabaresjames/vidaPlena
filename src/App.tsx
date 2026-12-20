@@ -25,21 +25,54 @@ const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
 
 function Shell() {
   const { user, loading, logout, emailVerified } = useAuth();
-  if (loading) return <p role="status" className="center">Cargando…</p>;
+  if (loading)
+    return (
+      <p role="status" className="center">
+        Cargando…
+      </p>
+    );
   if (!user) return <Login />;
-  if (user.rol === 'paciente' && !emailVerified) return (<><header className="top"><strong>Vida Plena</strong><span className="who" style={{ marginLeft: 'auto' }}><button className="link" onClick={logout}>Salir</button></span></header><VerifyEmail /></>);
+  if (user.rol === 'paciente' && !emailVerified)
+    return (
+      <>
+        <header className="top">
+          <strong>Vida Plena</strong>
+          <span className="who" style={{ marginLeft: 'auto' }}>
+            <button className="link" onClick={logout}>
+              Salir
+            </button>
+          </span>
+        </header>
+        <VerifyEmail />
+      </>
+    );
   const items = MENU.filter((m) => m.roles.includes(user.rol));
   return (
     <>
       <header className="top">
         <strong>Vida Plena</strong>
-        <nav aria-label="Principal">{items.map((m) => <NavLink key={m.to} to={m.to}>{m.label}</NavLink>)}</nav>
-        <span className="who">{user.nombre} · {user.rol} <button className="link" onClick={logout}>Salir</button></span>
+        <nav aria-label="Principal">
+          {items.map((m) => (
+            <NavLink key={m.to} to={m.to}>
+              {m.label}
+            </NavLink>
+          ))}
+        </nav>
+        <span className="who">
+          {user.nombre} · {user.rol}{' '}
+          <button className="link" onClick={logout}>
+            Salir
+          </button>
+        </span>
       </header>
-      {usingEmulators && <p className="demo">Modo demostración: datos locales de prueba (emulador). No ingrese datos reales.</p>}
+      {usingEmulators && (
+        <p className="demo">Modo demostración: datos locales de prueba (emulador). No ingrese datos reales.</p>
+      )}
       <main>
         <Routes>
-          {items.map((m) => <Route key={m.to} path={m.to} element={m.el} />)}
+          {items.map((m) => (
+            <Route key={m.to} path={m.to} element={m.el} />
+          ))}
           <Route path="*" element={<Navigate to="/citas" replace />} />
         </Routes>
       </main>
@@ -48,5 +81,11 @@ function Shell() {
 }
 
 export default function App() {
-  return <BrowserRouter><AuthProvider><Shell /></AuthProvider></BrowserRouter>;
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Shell />
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }

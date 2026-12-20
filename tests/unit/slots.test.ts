@@ -16,8 +16,9 @@ describe('slotsLibres', () => {
     expect(slotsLibres(v, new Set(), { fecha: '2026-12-21', ahora })).toEqual(['09:00', '09:30']));
   it('fecha pasada => nada', () => expect(slotsLibres(v, new Set(), { fecha: '2026-12-01', ahora })).toEqual([]));
   it('une ventanas sin duplicar', () =>
-    expect(slotsLibres([...v, { horaInicio: '09:00', horaFin: '10:30' }], new Set(), { fecha: '2027-01-05', ahora }))
-      .toEqual(['08:00', '08:30', '09:00', '09:30', '10:00']));
+    expect(
+      slotsLibres([...v, { horaInicio: '09:00', horaFin: '10:30' }], new Set(), { fecha: '2027-01-05', ahora }),
+    ).toEqual(['08:00', '08:30', '09:00', '09:30', '10:00']));
 });
 
 describe('utilidades', () => {
@@ -31,13 +32,19 @@ describe('utilidades', () => {
 import { slotsDeVentanas } from '../../src/lib/slots';
 describe('slotsDeVentanas', () => {
   it('une mañana y tarde sin duplicados y ordenado', () =>
-    expect(slotsDeVentanas([{ horaInicio: '14:00', horaFin: '15:00' }, { horaInicio: '08:00', horaFin: '09:00' }, { horaInicio: '08:30', horaFin: '09:30' }]))
-      .toEqual(['08:00', '08:30', '09:00', '14:00', '14:30']));
+    expect(
+      slotsDeVentanas([
+        { horaInicio: '14:00', horaFin: '15:00' },
+        { horaInicio: '08:00', horaFin: '09:00' },
+        { horaInicio: '08:30', horaFin: '09:30' },
+      ]),
+    ).toEqual(['08:00', '08:30', '09:00', '14:00', '14:30']));
 });
 
 import { fechasSemanales } from '../../src/lib/slots';
 describe('fechasSemanales', () => {
   it('una semana = solo la fecha inicial', () => expect(fechasSemanales('2026-12-21', 1)).toEqual(['2026-12-21']));
-  it('cada 7 días y cruza el cambio de año', () => expect(fechasSemanales('2026-12-21', 3)).toEqual(['2026-12-21', '2026-12-28', '2027-01-04']));
+  it('cada 7 días y cruza el cambio de año', () =>
+    expect(fechasSemanales('2026-12-21', 3)).toEqual(['2026-12-21', '2026-12-28', '2027-01-04']));
   it('mínimo una fecha', () => expect(fechasSemanales('2026-12-21', 0)).toHaveLength(1));
 });

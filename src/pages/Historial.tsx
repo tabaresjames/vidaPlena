@@ -8,7 +8,8 @@ export default function Historial() {
   const { data, error, loading } = useAsync(async () => {
     const [hs, citas] = await Promise.all([getHistoriales(u), getCitas(u)]);
     const porId = new Map(citas.map((c) => [c.id, c]));
-    return hs.map((h) => ({ ...h, cita: porId.get(h.citaId) }))
+    return hs
+      .map((h) => ({ ...h, cita: porId.get(h.citaId) }))
       .sort((a, b) => `${b.cita?.fecha}${b.cita?.hora}`.localeCompare(`${a.cita?.fecha}${a.cita?.hora}`));
   }, [u.id]);
 
@@ -23,11 +24,22 @@ export default function Historial() {
             <strong>Vida Plena · Registro de atención</strong>
             <span>{h.cita ? `${h.cita.fecha} ${h.cita.hora}` : ''}</span>
           </header>
-          {h.cita && <p><strong>Paciente:</strong> {h.cita.pacienteNombre} · <strong>Médico:</strong> {h.cita.medicoNombre}</p>}
-          <p><strong>Diagnóstico:</strong> {h.diagnostico}</p>
-          <p><strong>Receta:</strong> {h.receta || '—'}</p>
-          <p className="no-print"><button onClick={() => window.print()}>Descargar PDF</button></p>
-        </article>))}
+          {h.cita && (
+            <p>
+              <strong>Paciente:</strong> {h.cita.pacienteNombre} · <strong>Médico:</strong> {h.cita.medicoNombre}
+            </p>
+          )}
+          <p>
+            <strong>Diagnóstico:</strong> {h.diagnostico}
+          </p>
+          <p>
+            <strong>Receta:</strong> {h.receta || '—'}
+          </p>
+          <p className="no-print">
+            <button onClick={() => window.print()}>Descargar PDF</button>
+          </p>
+        </article>
+      ))}
     </Card>
   );
 }

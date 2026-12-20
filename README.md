@@ -37,7 +37,19 @@ Principio: **denegar por defecto**. El cliente nunca es de confianza; las reglas
 - Penalizaciones y historias clínicas no se borran (se anulan / se corrige con un nuevo registro).
 - Usuarios desactivados pierden todos sus privilegios.
 
-**52 pruebas automáticas de reglas** (emulador), 26 de ellas adversariales, lo verifican: `npm run test:rules`. Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
+**58 pruebas automáticas de reglas** (emulador), 29 de ellas adversariales, lo verifican: `npm run test:rules`. Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
+
+## Funcionalidades
+
+- Registro de pacientes con **verificación de correo**; 4 roles con permisos distintos.
+- **Agendamiento** por especialidad, médico y horario libre, sin doble reserva.
+- Agenda del médico: horarios por día, **repetición semanal** y bloqueo de días.
+- Atención: el médico registra diagnóstico y receta; el paciente la consulta y la **descarga en PDF**.
+- **Penalización** por cancelación tardía, con advertencia previa al paciente.
+- **Panel de métricas** (ingresos, cancelación, inasistencia, por especialidad y médico).
+- Diseño **responsive** y accesible (0 violaciones automáticas de WCAG 2.1 AA).
+
+Más detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
 ## Regla de negocio
 
@@ -61,8 +73,8 @@ Usuarios demo (clave `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ## Pruebas
 
 ```bash
-npm run test:all    # lint + tipos + unitarias + reglas de seguridad
-node tests/e2e/flujo.mjs   # flujo completo en navegador (emuladores + seed + dev activos)
+npm run test:all    # formato + lint + tipos + unitarias + reglas de seguridad
+npm run test:e2e    # flujo completo en navegador (levanta emuladores, datos y servidor)
 ```
 
 ## Usar Firebase real
@@ -73,7 +85,7 @@ node tests/e2e/flujo.mjs   # flujo completo en navegador (emuladores + seed + de
 
 ## Hoja de ruta
 
-Recordatorios por correo (Cloud Functions) · dashboard de métricas · exportar historia a PDF · multi-clínica · pagos en línea.
+Recordatorios por correo y penalización automática (Cloud Functions) · auditoría de cambios · App Check · vacaciones por rango · multi-clínica · pagos en línea.
 
 > ⚠️ Proyecto de portafolio. No usar con datos reales de pacientes sin una revisión legal (Ley 1581 de 2012 y normativa de historia clínica en Colombia).
 
@@ -109,7 +121,19 @@ Principle: **deny by default**. The client is never trusted; [`firestore.rules`]
 - Penalties and medical records are never deleted (voided / corrected by a new record).
 - Deactivated users lose all privileges.
 
-**52 automated rules tests** (emulator), 26 of them adversarial, verify this: `npm run test:rules`. Full report in [`QA_REPORT.md`](QA_REPORT.md).
+**58 automated rules tests** (emulator), 29 of them adversarial, verify this: `npm run test:rules`. Full report in [`QA_REPORT.md`](QA_REPORT.md).
+
+### Features
+
+- Patient sign-up with **email verification**; 4 roles with distinct permissions.
+- **Booking** by specialty, doctor and free slot, with no double booking.
+- Doctor schedule: per-day hours, **weekly repetition** and day blocking.
+- Care: the doctor records diagnosis and prescription; the patient views it and **downloads it as PDF**.
+- **Late-cancellation penalty**, with a warning shown to the patient first.
+- **Metrics dashboard** (revenue, cancellation, no-show, by specialty and doctor).
+- **Responsive** and accessible (0 automated WCAG 2.1 AA violations).
+
+Technical details in [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) (Spanish).
 
 ### Business rule
 
@@ -133,8 +157,8 @@ Demo users (password `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ### Tests
 
 ```bash
-npm run test:all           # lint + types + unit + security rules
-node tests/e2e/flujo.mjs   # full browser flow (emulators + seed + dev server running)
+npm run test:all    # format + lint + types + unit + security rules
+npm run test:e2e    # full browser flow (starts emulators, data and dev server)
 ```
 
 ### Use real Firebase
@@ -145,6 +169,6 @@ node tests/e2e/flujo.mjs   # full browser flow (emulators + seed + dev server ru
 
 ### Roadmap
 
-Email reminders (Cloud Functions) · metrics dashboard · PDF export of records · multi-clinic · online payments.
+Email reminders and automatic penalties (Cloud Functions) · audit log · App Check · date-range time off · multi-clinic · online payments.
 
 > ⚠️ Portfolio project. Do not use with real patient data without legal review.

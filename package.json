@@ -15,7 +15,10 @@
     "seed": "node scripts/seed.mjs",
     "demo": "firebase emulators:start --project demo-vida-plena --only auth,firestore",
     "dev:emu": "VITE_USE_EMULATORS=true vite",
-    "test:all": "npm run lint && npm run typecheck && npm test && npm run test:rules"
+    "test:all": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:rules",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-vida-plena \"node scripts/e2e.mjs\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "firebase": "^12.19.0",
@@ -36,6 +39,7 @@
     "firebase-tools": "^14.27.0",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",

@@ -44,5 +44,7 @@ export const slotsDeVentanas = (ventanas: { horaInicio: string; horaFin: string 
 /** Fechas (YYYY-MM-DD) de una repetición semanal: la inicial y las `semanas - 1` siguientes (cada 7 días, hora local). */
 export function fechasSemanales(inicio: string, semanas: number): string[] {
   const [y, m, d] = inicio.split('-').map(Number);
-  return Array.from({ length: Math.max(1, semanas) }, (_, i) => new Date(y, m - 1, d + 7 * i).toLocaleDateString('en-CA'));
+  return Array.from({ length: Math.max(1, semanas) }, (_, i) =>
+    new Date(y, m - 1, d + 7 * i).toLocaleDateString('en-CA'),
+  );
 }

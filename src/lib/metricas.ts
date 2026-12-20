@@ -61,7 +61,9 @@ export function calcularResumen(
     ingresos,
     ingresoPerdido,
     penalizaciones: pen,
-    porEspecialidad: [...esp].map(([k, v]) => ({ clave: nombreEspecialidad(k), ...v })).sort((a, b) => b.citas - a.citas),
+    porEspecialidad: [...esp]
+      .map(([k, v]) => ({ clave: nombreEspecialidad(k), ...v }))
+      .sort((a, b) => b.citas - a.citas),
     porMedico: [...med].map(([k, v]) => ({ clave: k, ...v })).sort((a, b) => b.citas - a.citas),
   };
 }
