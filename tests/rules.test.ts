@@ -45,8 +45,8 @@ beforeEach(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'users/admin1'), user('admin'));
     await setDoc(doc(db, 'users/rec1'), user('recepcion'));
-    await setDoc(doc(db, 'users/med1'), user('medico'));
-    await setDoc(doc(db, 'users/med2'), user('medico'));
+    await setDoc(doc(db, 'users/med1'), user('medico', { especialidadId: 'e1' }));
+    await setDoc(doc(db, 'users/med2'), user('medico', { especialidadId: 'e1' }));
     await setDoc(doc(db, 'users/pac1'), user('paciente'));
     await setDoc(doc(db, 'users/pac2'), user('paciente'));
     await setDoc(doc(db, 'users/inactivo'), user('admin', { activo: false }));
@@ -109,6 +109,19 @@ describe('Escalada de privilegios', () => {
         email: 'a@b.co',
         rol: 'paciente',
         activo: true,
+        consentimientoEn: serverTimestamp(),
+      }),
+    );
+  });
+  it('el registro exige el consentimiento de datos con la hora del servidor', async () => {
+    const base = { nombre: 'A', apellido: 'B', email: 'a@b.co', rol: 'paciente', activo: true };
+    await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), base));
+    await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), { ...base, consentimientoEn: new Date('2020-01-01') }));
+    await assertFails(
+      setDoc(doc(as('nuevo'), 'users/nuevo'), {
+        ...base,
+        consentimientoEn: serverTimestamp(),
+        telefono: '1'.repeat(21),
       }),
     );
   });
@@ -190,6 +203,8 @@ describe('Citas y reservas', () => {
     const c = {
       pacienteId: 'pac2',
       medicoId: 'med1',
+      pacienteNombre: 'Paciente Dos',
+      medicoNombre: 'Medico Uno',
       especialidadId: 'e1',
       fecha: '2026-12-21',
       hora,
@@ -247,9 +262,9 @@ describe('Citas y reservas', () => {
   it('el paciente no puede marcarse la cita como realizada', async () => {
     await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'realizada' }));
   });
-  it('el médico atiende solo sus citas', async () => {
-    await assertSucceeds(updateDoc(doc(as('med1'), 'citas/c1'), { estado: 'realizada' }));
-    await assertFails(updateDoc(doc(as('med2'), 'citas/c1'), { estado: 'realizada' }));
+  it('el médico confirma solo sus citas', async () => {
+    await assertSucceeds(updateDoc(doc(as('med1'), 'citas/c1'), { estado: 'confirmada' }));
+    await assertFails(updateDoc(doc(as('med2'), 'citas/c1'), { estado: 'confirmada' }));
   });
 });
 
@@ -280,7 +295,14 @@ describe('Penalizaciones y catálogo', () => {
         monto: 50000,
       }),
     );
-    const p = { pacienteId: 'pac1', citaId: 'cx', monto: 10000, motivo: 'Cancelación tardía', estado: 'pendiente' };
+    const p = {
+      pacienteId: 'pac1',
+      citaId: 'cx',
+      monto: 10000,
+      motivo: 'Cancelación tardía',
+      estado: 'pendiente',
+      creadaPor: 'rec1',
+    };
     await assertSucceeds(setDoc(doc(as('rec1'), 'penalizaciones/cx'), p));
     await assertFails(setDoc(doc(as('pac1'), 'penalizaciones/cx'), p));
     await assertFails(deleteDoc(doc(as('rec1'), 'penalizaciones/cx')));
@@ -289,6 +311,7 @@ describe('Penalizaciones y catálogo', () => {
     await assertSucceeds(setDoc(doc(as('admin1'), 'especialidades/e1'), { nombre: 'Cardiología', tarifaBase: 80000 }));
     await assertFails(setDoc(doc(as('rec1'), 'especialidades/e2'), { nombre: 'X', tarifaBase: 1 }));
     await assertFails(setDoc(doc(as('admin1'), 'especialidades/e3'), { nombre: 'X', tarifaBase: -1 }));
+    await assertFails(setDoc(doc(as('admin1'), 'especialidades/e4'), { nombre: 'X', tarifaBase: 5 }));
   });
   it('colecciones no declaradas están denegadas', async () => {
     await assertFails(setDoc(doc(as('admin1'), 'cualquiera/x'), { a: 1 }));

@@ -166,6 +166,7 @@ describe('QA-05 Penalizaciones', () => {
     monto: 20000,
     motivo: 'Cancelación tardía',
     estado: 'pendiente',
+    creadaPor: 'rec1',
     ...extra,
   });
   it('se crea sobre una cita cancelada por el paciente (id = id de la cita)', () =>
@@ -182,6 +183,12 @@ describe('QA-05 Penalizaciones', () => {
     assertFails(setDoc(doc(as('rec1'), 'penalizaciones/cancel'), p({ pacienteId: 'pac2' }))));
   it('NO excede el valor de la cita', () =>
     assertFails(setDoc(doc(as('rec1'), 'penalizaciones/cancel'), p({ monto: 500000 }))));
+  it('NO supera el tope de política (50 % de la tarifa)', async () => {
+    await assertFails(setDoc(doc(as('rec1'), 'penalizaciones/cancel'), p({ monto: 60000 })));
+    await assertSucceeds(setDoc(doc(as('rec1'), 'penalizaciones/cancel'), p({ monto: 50000 })));
+  });
+  it('NO se puede firmar a nombre de otra persona', () =>
+    assertFails(setDoc(doc(as('rec1'), 'penalizaciones/cancel'), p({ creadaPor: 'admin1' }))));
 });
 
 describe('QA-06 Administración', () => {

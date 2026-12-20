@@ -17,6 +17,15 @@ service cloud.firestore {
     // Cuenta con correo verificado (el token lo emite Firebase Auth; el cliente no puede falsificarlo).
     function verified() { return request.auth.token.email_verified == true; }
     function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function phoneOk(d) { return !('telefono' in d) || (d.telefono is string && d.telefono.size() <= 20); }
+    function validEsp(d) {
+      return d.keys().hasOnly(['nombre','tarifaBase','activa','tarifaAnterior','actualizadaEn'])
+        && str(d.nombre, 80)
+        && d.tarifaBase is int && d.tarifaBase >= 1000 && d.tarifaBase <= 10000000
+        && (!('activa' in d) || d.activa is bool)
+        && (!('tarifaAnterior' in d) || d.tarifaAnterior is int)
+        && (!('actualizadaEn' in d) || d.actualizadaEn == request.time);
+    }
     function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
     function slotKey(medicoId, fecha, hora) { return medicoId + '_' + fecha + '_' + hora; }
     function offered(medicoId, fecha, hora) {
@@ -31,18 +40,26 @@ service cloud.firestore {
       // Directorio de médicos activos (necesario para agendar).
       allow read: if signedIn() && resource.data.rol == 'medico' && resource.data.activo == true;
       // Auto-registro: SIEMPRE paciente y activo.
+      // Exige el consentimiento de tratamiento de datos (Ley 1581 de 2012), con la hora del servidor.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.rol == 'paciente'
         && request.resource.data.activo == true
-        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','creadoEn'])
-        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80);
+        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','creadoEn','consentimientoEn'])
+        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
+        && phoneOk(request.resource.data)
+        && request.resource.data.consentimientoEn == request.time;
       allow create: if isAdmin();
       // Datos de contacto propios (no rol/activo).
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','apellido','telefono'])
-        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80);
+        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
+        && phoneOk(request.resource.data);
       // Solo admin gestiona roles/estado, y NO puede degradarse ni desactivarse a sí mismo (evita auto-bloqueo).
       allow update: if isAdmin()
+        && request.resource.data.rol in ['paciente','medico','recepcion','admin']
+        && request.resource.data.activo is bool
+        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','especialidadId','creadoEn','consentimientoEn'])
+        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
         && (request.auth.uid != uid || (request.resource.data.rol == 'admin' && request.resource.data.activo == true));
       allow delete: if false;
     }
@@ -50,9 +67,9 @@ service cloud.firestore {
     // ---------- Catálogo ----------
     match /especialidades/{id} {
       allow read: if signedIn();
-      allow write: if isAdmin()
-        && str(request.resource.data.nombre, 80)
-        && request.resource.data.tarifaBase is number && request.resource.data.tarifaBase >= 0;
+      // Rango de tarifa y campos conocidos validados en el servidor. No se borran: se desactivan (activa = false).
+      allow create, update: if isAdmin() && validEsp(request.resource.data);
+      allow delete: if false;
     }
 
     // Disponibilidad: un documento por médico y día (id = medico_fecha) con la lista de horarios ofrecidos.
@@ -74,23 +91,35 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/citas/$(request.resource.data.citaId))
         && getAfter(/databases/$(database)/documents/citas/$(request.resource.data.citaId)).data.pacienteId == request.resource.data.pacienteId;
       allow update: if false;   // "crear" sobre un id existente cuenta como update: se rechaza
-      // Solo se libera un horario cancelando la cita (en el mismo lote).
-      allow delete: if isStaff()
-        || (signedIn() && resource.data.pacienteId == request.auth.uid
-            && getAfter(/databases/$(database)/documents/citas/$(resource.data.citaId)).data.estado == 'cancelada');
+      // Un horario solo se libera cancelando la cita en el mismo lote (nadie, ni el personal, libera horarios "a mano").
+      allow delete: if (isStaff()
+            || (isPatient() && resource.data.pacienteId == request.auth.uid)
+            || (isDoctor() && resource.data.medicoId == request.auth.uid))
+        && getAfter(/databases/$(database)/documents/citas/$(resource.data.citaId)).data.estado == 'cancelada';
     }
 
     // ---------- Citas ----------
+    // Máquina de estados (lo que no está listado está prohibido; realizada, no_asistio y cancelada son finales):
+    //   pendiente  -> confirmada | cancelada
+    //   confirmada -> cancelada | realizada (solo el médico, junto con su historia clínica) | no_asistio
     match /citas/{id} {
       allow read: if isStaff()
-        || (signedIn() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
+        || (active() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
 
       // El precio, el horario y el médico los valida el servidor, no el cliente.
       allow create: if (isStaff() || (isPatient() && verified() && request.resource.data.pacienteId == request.auth.uid))
+        && request.resource.data.keys().hasOnly(['pacienteId','medicoId','pacienteNombre','medicoNombre','especialidadId','fecha','hora','estado','monto','creadaEn'])
         && request.resource.data.estado == 'pendiente'
+        && request.resource.data.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.hora.matches('^[0-9]{2}:[0-9]{2}$')
+        && str(request.resource.data.pacienteNombre, 170) && str(request.resource.data.medicoNombre, 170)
         && userDoc(request.resource.data.pacienteId).rol == 'paciente'
         && userDoc(request.resource.data.medicoId).rol == 'medico'
         && userDoc(request.resource.data.medicoId).activo == true
+        // El médico solo atiende SU especialidad: impide pagar la tarifa de otra más barata.
+        && userDoc(request.resource.data.medicoId).especialidadId == request.resource.data.especialidadId
+        // La especialidad debe estar activa y el monto es exactamente su tarifa vigente.
+        && get(/databases/$(database)/documents/especialidades/$(request.resource.data.especialidadId)).data.get('activa', true) == true
         && request.resource.data.monto ==
              get(/databases/$(database)/documents/especialidades/$(request.resource.data.especialidadId)).data.tarifaBase
         && offered(request.resource.data.medicoId, request.resource.data.fecha, request.resource.data.hora)
@@ -100,55 +129,84 @@ service cloud.firestore {
 
       allow update:
         // Paciente: solo cancelar la suya, y solo si sigue vigente. Hora del servidor (no falsificable).
-        if (signedIn() && resource.data.pacienteId == request.auth.uid
+        if (isPatient() && resource.data.pacienteId == request.auth.uid
             && resource.data.estado in ['pendiente','confirmada']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','canceladaEn','canceladaPor'])
             && request.resource.data.estado == 'cancelada'
             && request.resource.data.canceladaEn == request.time
             && request.resource.data.canceladaPor == 'paciente')
-        // Personal: solo estado (y metadatos de cancelación); jamás monto, paciente, médico u horario.
+        // Personal: confirmar, cancelar o marcar inasistencia; jamás monto, paciente, médico u horario.
         || (isStaff()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','canceladaEn','canceladaPor'])
-            && request.resource.data.estado in ['pendiente','confirmada','cancelada','realizada','no_asistio']
+            && ((resource.data.estado == 'pendiente' && request.resource.data.estado in ['confirmada','cancelada'])
+                || (resource.data.estado == 'confirmada' && request.resource.data.estado in ['cancelada','no_asistio']))
             && (request.resource.data.estado != 'cancelada'
                 || (request.resource.data.canceladaPor == 'personal' && request.resource.data.canceladaEn == request.time)))
-        // Médico: solo sus citas, solo estado.
+        // Médico (solo sus citas): confirmar, cancelar por imprevisto, atender (con historia clínica) o marcar inasistencia.
         || (isDoctor() && resource.data.medicoId == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
-            && request.resource.data.estado in ['confirmada','realizada','no_asistio']);
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','canceladaEn','canceladaPor'])
+            && ((resource.data.estado == 'pendiente' && request.resource.data.estado in ['confirmada','cancelada'])
+                || (resource.data.estado == 'confirmada' && request.resource.data.estado in ['cancelada','realizada','no_asistio']))
+            && (request.resource.data.estado != 'cancelada'
+                || (request.resource.data.canceladaPor == 'medico' && request.resource.data.canceladaEn == request.time))
+            && (request.resource.data.estado != 'realizada'
+                || existsAfter(/databases/$(database)/documents/historiales/$(id))));
       allow delete: if false;
     }
 
     // ---------- Historias clínicas (datos sensibles): una por cita (id = id de la cita), inmutables ----------
+    // Solo el paciente y el médico tratante las leen. El administrador del sistema NO (secreto profesional / Res. 1995 de 1999).
     match /historiales/{id} {
-      allow read: if isAdmin()
-        || (signedIn() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
+      allow read: if active() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid);
       allow create: if isDoctor()
         && id == request.resource.data.citaId
+        && request.resource.data.keys().hasOnly(['citaId','pacienteId','medicoId','diagnostico','receta','creadoEn'])
         && request.resource.data.medicoId == request.auth.uid
         && get(/databases/$(database)/documents/citas/$(request.resource.data.citaId)).data.medicoId == request.auth.uid
         && get(/databases/$(database)/documents/citas/$(request.resource.data.citaId)).data.pacienteId == request.resource.data.pacienteId
         && get(/databases/$(database)/documents/citas/$(request.resource.data.citaId)).data.estado in ['confirmada','realizada']
         && str(request.resource.data.diagnostico, 2000)
         && (!('receta' in request.resource.data) || (request.resource.data.receta is string && request.resource.data.receta.size() <= 2000));
-      allow update, delete: if false;   // inmutable: una corrección sería un registro nuevo
+      allow update, delete: if false;   // inmutable: una corrección se hace con una adenda
+
+      // Adendas: correcciones o aclaraciones posteriores. Se añaden, nunca se editan ni se borran.
+      match /adendas/{aid} {
+        allow read: if active()
+          && (get(/databases/$(database)/documents/historiales/$(id)).data.pacienteId == request.auth.uid
+              || get(/databases/$(database)/documents/historiales/$(id)).data.medicoId == request.auth.uid);
+        allow create: if isDoctor()
+          && get(/databases/$(database)/documents/historiales/$(id)).data.medicoId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['medicoId','texto','creadoEn'])
+          && request.resource.data.medicoId == request.auth.uid
+          && str(request.resource.data.texto, 2000)
+          && request.resource.data.creadoEn == request.time;
+        allow update, delete: if false;
+      }
     }
 
     // ---------- Penalizaciones: una por cita (id = id de la cita); se anulan, no se borran ----------
     match /penalizaciones/{id} {
-      allow read: if isStaff() || (signedIn() && resource.data.pacienteId == request.auth.uid);
+      allow read: if isStaff() || (active() && resource.data.pacienteId == request.auth.uid);
+      // Solo por cancelación tardía del paciente o por inasistencia; nunca más del 50 % de la tarifa (tope de política).
       allow create: if isStaff()
         && id == request.resource.data.citaId
+        && request.resource.data.keys().hasOnly(['pacienteId','pacienteNombre','citaId','citaFecha','citaHora','monto','motivo','estado','creadaEn','creadaPor'])
         && request.resource.data.estado == 'pendiente'
-        && request.resource.data.monto is number && request.resource.data.monto > 0
-        && request.resource.data.monto <= get(/databases/$(database)/documents/citas/$(id)).data.monto
-        && get(/databases/$(database)/documents/citas/$(id)).data.estado == 'cancelada'
-        && get(/databases/$(database)/documents/citas/$(id)).data.canceladaPor == 'paciente'   // la clínica no se penaliza al paciente
+        && request.resource.data.creadaPor == request.auth.uid
+        && request.resource.data.monto is int && request.resource.data.monto > 0
+        && request.resource.data.monto <= get(/databases/$(database)/documents/citas/$(id)).data.monto * 0.5
+        && ((get(/databases/$(database)/documents/citas/$(id)).data.estado == 'cancelada'
+             && get(/databases/$(database)/documents/citas/$(id)).data.canceladaPor == 'paciente')   // la clínica no penaliza sus propias cancelaciones
+            || get(/databases/$(database)/documents/citas/$(id)).data.estado == 'no_asistio')
         && get(/databases/$(database)/documents/citas/$(id)).data.pacienteId == request.resource.data.pacienteId
         && str(request.resource.data.motivo, 300);
+      // Solo se resuelve una vez: pendiente -> pagada | anulada (final), dejando quién y cuándo.
       allow update: if isStaff()
-        && request.resource.data.estado in ['pendiente','pagada','anulada']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']);
+        && resource.data.estado == 'pendiente'
+        && request.resource.data.estado in ['pagada','anulada']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','resueltaEn','resueltaPor'])
+        && request.resource.data.resueltaPor == request.auth.uid
+        && request.resource.data.resueltaEn == request.time;
       allow delete: if false;
     }
 
