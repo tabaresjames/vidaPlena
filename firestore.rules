@@ -1,0 +1,99 @@
+rules_version = '2';
+// Vida Plena - reglas de seguridad. Principio: denegar por defecto, permitir por rol.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function role() { return hasProfile() ? me().rol : null; }
+    function active() { return hasProfile() && me().activo == true; }
+    function isAdmin() { return active() && role() == 'admin'; }
+    function isStaff() { return active() && role() in ['admin', 'recepcion']; }
+    function isDoctor() { return active() && role() == 'medico'; }
+    function isPatient() { return active() && role() == 'paciente'; }
+    function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    // ---- Usuarios ----
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff() || isDoctor());
+      // Auto-registro: SIEMPRE como paciente y activo; nadie se asigna otro rol.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.rol == 'paciente'
+        && request.resource.data.activo == true
+        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','creadoEn'])
+        && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80);
+      // El usuario edita sus datos de contacto pero no rol/activo.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','apellido','telefono']);
+      // Solo admin gestiona roles, especialidad y activación. Sin borrado físico.
+      allow update: if isAdmin();
+      allow create: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---- Catálogo ----
+    match /especialidades/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && str(request.resource.data.nombre, 80)
+        && request.resource.data.tarifaBase is number && request.resource.data.tarifaBase >= 0;
+    }
+
+    match /disponibilidad/{id} {
+      allow read: if signedIn();
+      allow create, update: if (isAdmin() || (isDoctor() && request.resource.data.medicoId == request.auth.uid))
+        && request.resource.data.horaFin > request.resource.data.horaInicio;
+      allow delete: if isAdmin() || (isDoctor() && resource.data.medicoId == request.auth.uid);
+    }
+
+    // ---- Reservas: id determinista medico_fecha_hora => imposible doble reserva ----
+    match /reservas/{slotId} {
+      allow read: if signedIn();
+      allow create: if (isPatient() && request.resource.data.pacienteId == request.auth.uid) || isStaff();
+      allow update: if false;   // crear sobre un id existente cuenta como update: se rechaza
+      allow delete: if isStaff() || (signedIn() && resource.data.pacienteId == request.auth.uid);
+    }
+
+    // ---- Citas ----
+    match /citas/{id} {
+      allow read: if isStaff()
+        || (signedIn() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
+      allow create: if (isStaff() || (isPatient() && request.resource.data.pacienteId == request.auth.uid))
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.monto is number && request.resource.data.monto >= 0;
+      // Paciente solo puede cancelar la suya; el personal y el médico cambian estado.
+      allow update: if (signedIn() && resource.data.pacienteId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','canceladaEn'])
+          && request.resource.data.estado == 'cancelada')
+        || isStaff()
+        || (isDoctor() && resource.data.medicoId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+          && request.resource.data.estado in ['confirmada','realizada','no_asistio']);
+      allow delete: if false;
+    }
+
+    // ---- Historias clínicas: datos de salud, acceso mínimo necesario ----
+    match /historiales/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
+      allow create: if isDoctor() && request.resource.data.medicoId == request.auth.uid
+        && str(request.resource.data.diagnostico, 2000);
+      allow update, delete: if false;  // inmutable: correcciones = nuevo registro
+    }
+
+    // ---- Penalizaciones ----
+    match /penalizaciones/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.pacienteId == request.auth.uid);
+      allow create: if isStaff()
+        && request.resource.data.monto is number && request.resource.data.monto > 0
+        && str(request.resource.data.motivo, 300);
+      allow update: if isStaff()
+        && request.resource.data.estado in ['pendiente','pagada','anulada']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']);
+      allow delete: if false;  // se anula, no se borra
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
