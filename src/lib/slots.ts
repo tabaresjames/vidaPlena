@@ -48,3 +48,17 @@ export function fechasSemanales(inicio: string, semanas: number): string[] {
     new Date(y, m - 1, d + 7 * i).toLocaleDateString('en-CA'),
   );
 }
+
+/**
+ * Fechas (YYYY-MM-DD) de una repetición semanal: desde `inicio`, durante `semanas` semanas (7 días cada una),
+ * solo los días de la semana elegidos (0 = domingo … 6 = sábado). Con un solo día equivale a `fechasSemanales`.
+ */
+export function fechasRepetidas(inicio: string, semanas: number, dias: number[]): string[] {
+  const [y, m, d] = inicio.split('-').map(Number);
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(1, semanas) * 7; i++) {
+    const f = new Date(y, m - 1, d + i);
+    if (dias.includes(f.getDay())) out.push(f.toLocaleDateString('en-CA'));
+  }
+  return out;
+}

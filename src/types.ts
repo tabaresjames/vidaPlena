@@ -16,7 +16,12 @@ export interface Especialidad {
   id: string;
   nombre: string;
   tarifaBase: number;
+  /** Ausente en datos antiguos = activa. Las especialidades no se borran: se desactivan. */
+  activa?: boolean;
+  tarifaAnterior?: number;
 }
+/** Una especialidad sin el campo `activa` se considera activa (compatibilidad con datos anteriores). */
+export const estaActiva = (e: Pick<Especialidad, 'activa'>) => e.activa !== false;
 export interface Ventana {
   horaInicio: string;
   horaFin: string;
@@ -45,16 +50,33 @@ export interface Cita {
   hora: string;
   estado: EstadoCita;
   monto: number;
-  canceladaPor?: 'paciente' | 'personal';
+  canceladaPor?: 'paciente' | 'personal' | 'medico';
   canceladaEn?: { toDate(): Date };
 }
 export interface Penalizacion {
   id: string;
   pacienteId: string;
+  pacienteNombre?: string;
   citaId: string;
   citaFecha?: string;
   citaHora?: string;
   monto: number;
   motivo: string;
   estado: EstadoPenalizacion;
+  resueltaPor?: string;
+  resueltaEn?: { toDate(): Date };
+}
+export interface Historial {
+  id: string;
+  citaId: string;
+  diagnostico: string;
+  receta: string;
+  medicoId: string;
+  pacienteId: string;
+}
+export interface Adenda {
+  id: string;
+  medicoId: string;
+  texto: string;
+  creadoEn?: { toDate(): Date };
 }

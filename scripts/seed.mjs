@@ -49,8 +49,8 @@ const demo = [
   ['pediatra@demo.co', 'Paula', 'Mejía', 'medico', 'pedia'],
   ['paciente@demo.co', 'Pablo', 'Pérez', 'paciente'],
 ];
-await put('especialidades/cardio', { nombre: 'Cardiología', tarifaBase: 120000 });
-await put('especialidades/pedia', { nombre: 'Pediatría', tarifaBase: 80000 });
+await put('especialidades/cardio', { nombre: 'Cardiología', tarifaBase: 120000, activa: true });
+await put('especialidades/pedia', { nombre: 'Pediatría', tarifaBase: 80000, activa: true });
 const ids = {};
 for (const [email, nombre, apellido, rol, esp] of demo) {
   const uid = await signUp(email);
@@ -101,6 +101,32 @@ await put(`reservas/${ids.medicopedia}_${fT}_${hT}`, {
   fecha: fT,
   citaId: 'tarde',
 });
+// Dos citas confirmadas de hoy cuya hora ya pasó: una para atender (médico) y otra para marcar inasistencia (recepción).
+const pasada = (horasAtras) => {
+  const x = new Date(Date.now() - horasAtras * 36e5);
+  return [
+    x.toLocaleDateString('en-CA'),
+    `${String(x.getHours()).padStart(2, '0')}:${x.getMinutes() < 30 ? '00' : '30'}`,
+  ];
+};
+for (const [id, medico, medicoNombre, esp, monto, horas] of [
+  ['hoyAtender', ids.medicocardio, 'Mateo Cardenas', 'cardio', 120000, 2],
+  ['hoyNoAsistio', ids.medicopedia, 'Paula Mejía', 'pedia', 80000, 3],
+]) {
+  const [f, h] = pasada(horas);
+  await put(`citas/${id}`, {
+    pacienteId: ids.paciente,
+    medicoId: medico,
+    pacienteNombre: 'Pablo Pérez',
+    medicoNombre,
+    especialidadId: esp,
+    fecha: f,
+    hora: h,
+    estado: 'confirmada',
+    monto,
+  });
+  await put(`reservas/${medico}_${f}_${h}`, { medicoId: medico, pacienteId: ids.paciente, fecha: f, citaId: id });
+}
 // Usuario desactivado, para probar que no puede entrar.
 const uid = await signUp('inactivo@demo.co');
 await put(`users/${uid}`, {

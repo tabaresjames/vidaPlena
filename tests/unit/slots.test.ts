@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generarSlots, seSolapan, slotId, slotsLibres } from '../../src/lib/slots';
+import { fechasRepetidas, generarSlots, seSolapan, slotId, slotsLibres } from '../../src/lib/slots';
 
 describe('generarSlots', () => {
   it('genera cada 30 min', () => expect(generarSlots('08:00', '10:00')).toEqual(['08:00', '08:30', '09:00', '09:30']));
@@ -47,4 +47,28 @@ describe('fechasSemanales', () => {
   it('cada 7 días y cruza el cambio de año', () =>
     expect(fechasSemanales('2026-12-21', 3)).toEqual(['2026-12-21', '2026-12-28', '2027-01-04']));
   it('mínimo una fecha', () => expect(fechasSemanales('2026-12-21', 0)).toHaveLength(1));
+});
+
+describe('fechasRepetidas', () => {
+  it('un solo día de la semana equivale a repetir cada 7 días', () => {
+    expect(fechasRepetidas('2026-01-05', 3, [1])).toEqual(['2026-01-05', '2026-01-12', '2026-01-19']);
+  });
+  it('varios días: lunes, miércoles y viernes durante 2 semanas', () => {
+    expect(fechasRepetidas('2026-01-05', 2, [1, 3, 5])).toEqual([
+      '2026-01-05',
+      '2026-01-07',
+      '2026-01-09',
+      '2026-01-12',
+      '2026-01-14',
+      '2026-01-16',
+    ]);
+  });
+  it('si la fecha inicial no es de los días elegidos, empieza en el siguiente', () => {
+    expect(fechasRepetidas('2026-01-06', 1, [1, 3])).toEqual(['2026-01-07', '2026-01-12']);
+  });
+  it('cruza fin de año y no repite si no hay días', () => {
+    expect(fechasRepetidas('2026-12-28', 1, [1])).toEqual(['2026-12-28']);
+    expect(fechasRepetidas('2026-12-28', 2, [1])).toEqual(['2026-12-28', '2027-01-04']);
+    expect(fechasRepetidas('2026-01-05', 2, [])).toEqual([]);
+  });
 });

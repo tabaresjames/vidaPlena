@@ -1,29 +1,59 @@
 import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { errorTelefono } from '../lib/fechas';
+
+type Modo = 'login' | 'register' | 'reset';
 
 export default function Login() {
-  const { login, register, blocked } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const { login, register, restablecerClave, blocked } = useAuth();
+  const [mode, setMode] = useState<Modo>('login');
   const [f, setF] = useState({ nombre: '', apellido: '', email: '', telefono: '', pass: '' });
+  const [acepta, setAcepta] = useState(false);
+  const [ver, setVer] = useState(false);
   const [err, setErr] = useState('');
+  const [ok, setOk] = useState('');
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const cambiar = (m: Modo) => {
+    setMode(m);
+    setErr('');
+    setOk('');
+  };
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setErr('');
+    setOk('');
+    if (mode === 'register') {
+      const tel = errorTelefono(f.telefono);
+      if (tel) return setErr(tel);
+      if (!acepta) return setErr('Debes aceptar el tratamiento de datos personales para crear la cuenta.');
+    }
+    setBusy(true);
     try {
       if (mode === 'login') await login(f.email, f.pass);
-      else await register(f);
+      else if (mode === 'register') await register(f);
+      else {
+        await restablecerClave(f.email);
+        setOk(
+          'Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva. Revisa también el spam.',
+        );
+      }
     } catch (x) {
       setErr(mensajeError(x));
+    } finally {
+      setBusy(false);
     }
   }
+  const titulo =
+    mode === 'login' ? 'Iniciar sesión' : mode === 'register' ? 'Crear cuenta de paciente' : 'Recuperar contraseña';
   return (
-    <main className="auth">
+    <main className="auth" id="contenido">
       <h1>Vida Plena</h1>
-      <form onSubmit={submit} className="card">
-        <h2>{mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta de paciente'}</h2>
+      <form onSubmit={submit} className="card" aria-label={titulo}>
+        <h2>{titulo}</h2>
         {mode === 'register' && (
           <>
             <label>
@@ -48,12 +78,12 @@ export default function Login() {
                 aria-describedby="ayuda-nombre"
               />
             </label>
-            <p id="ayuda-nombre" className="muted">
+            <p id="ayuda-nombre" className="hint">
               Escribe tu nombre real: aparecerá en tus citas e historia clínica.
             </p>
             <label>
-              Teléfono
-              <input value={f.telefono} onChange={set('telefono')} inputMode="tel" autoComplete="tel" />
+              Teléfono (opcional)
+              <input value={f.telefono} onChange={set('telefono')} inputMode="tel" autoComplete="tel" maxLength={20} />
             </label>
           </>
         )}
@@ -61,27 +91,76 @@ export default function Login() {
           Correo
           <input required type="email" value={f.email} onChange={set('email')} autoComplete="email" />
         </label>
-        <label>
-          Contraseña
-          <input
-            required
-            type="password"
-            minLength={8}
-            value={f.pass}
-            onChange={set('pass')}
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          />
-        </label>
-        {(err || blocked) && (
-          <p role="alert" className="error">
+        {mode !== 'reset' && (
+          <>
+            <label>
+              Contraseña
+              <input
+                required
+                type={ver ? 'text' : 'password'}
+                minLength={8}
+                value={f.pass}
+                onChange={set('pass')}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                aria-describedby={mode === 'register' ? 'ayuda-clave' : undefined}
+              />
+            </label>
+            {mode === 'register' && (
+              <p id="ayuda-clave" className="hint">
+                Mínimo 8 caracteres. Mejor si mezclas letras y números.
+              </p>
+            )}
+            <button type="button" className="link" aria-pressed={ver} onClick={() => setVer(!ver)}>
+              {ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            </button>
+          </>
+        )}
+        {mode === 'reset' && (
+          <p className="hint">
+            Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.
+          </p>
+        )}
+        {mode === 'register' && (
+          <label className="check">
+            <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+            <span>
+              Autorizo el tratamiento de mis datos personales según la{' '}
+              <a href="/privacidad" target="_blank" rel="noopener noreferrer">
+                política de privacidad
+              </a>
+              .
+            </span>
+          </label>
+        )}
+        {(err || blocked) && !ok && (
+          <p role="alert" className="notice error">
             {err || blocked}
           </p>
         )}
-        <button type="submit">{mode === 'login' ? 'Entrar' : 'Registrarme'}</button>
-        <button type="button" className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? '¿Eres paciente nuevo? Crea tu cuenta' : 'Ya tengo cuenta'}
+        {ok && (
+          <p role="status" className="notice">
+            {ok}
+          </p>
+        )}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'register' ? 'Registrarme' : 'Enviar enlace'}
+        </button>
+        {mode === 'login' && (
+          <button type="button" className="link" onClick={() => cambiar('reset')}>
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
+        <button type="button" className="link" onClick={() => cambiar(mode === 'login' ? 'register' : 'login')}>
+          {mode === 'login'
+            ? '¿Eres paciente nuevo? Crea tu cuenta'
+            : mode === 'register'
+              ? 'Ya tengo cuenta'
+              : 'Volver a iniciar sesión'}
         </button>
       </form>
+      <p className="center small muted">
+        <a href="/privacidad">Política de privacidad</a>
+      </p>
     </main>
   );
 }

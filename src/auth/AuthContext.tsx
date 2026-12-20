@@ -1,14 +1,19 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
   sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signOut,
+  updatePassword,
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { actualizarMiPerfil, crearPerfil } from '../lib/db';
+import { MINUTOS_INACTIVIDAD, vigilarInactividad } from '../lib/inactividad';
 import type { Usuario } from '../types';
 
 interface Ctx {
@@ -22,6 +27,10 @@ interface Ctx {
   guardarPerfil: (d: { nombre: string; apellido: string; telefono: string }) => Promise<void>;
   refreshVerification: () => Promise<boolean>;
   login: (email: string, pass: string) => Promise<void>;
+  /** Envía el enlace para restablecer la contraseña. No revela si el correo existe. */
+  restablecerClave: (email: string) => Promise<void>;
+  /** Cambia la contraseña tras comprobar la actual (reautenticación). */
+  cambiarClave: (actual: string, nueva: string) => Promise<void>;
   register: (d: { nombre: string; apellido: string; email: string; telefono: string; pass: string }) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -34,6 +43,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [blocked, setBlocked] = useState('');
   const [emailVerified, setEmailVerified] = useState(false);
   const registering = useRef(false); // durante el registro el perfil aún no existe: no expulsar
+  const uid = user?.id;
+
+  // Cierre de sesión automático por inactividad.
+  useEffect(() => {
+    if (!uid) return;
+    const v = vigilarInactividad(MINUTOS_INACTIVIDAD * 60_000, () => {
+      setBlocked(`Cerramos tu sesión tras ${MINUTOS_INACTIVIDAD} minutos sin actividad. Vuelve a ingresar.`);
+      void signOut(auth);
+    });
+    const eventos = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    eventos.forEach((e) => window.addEventListener(e, v.actividad, { passive: true }));
+    return () => {
+      v.detener();
+      eventos.forEach((e) => window.removeEventListener(e, v.actividad));
+    };
+  }, [uid]);
 
   useEffect(
     () =>
@@ -82,6 +107,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     login: async (e, p) => {
       await signInWithEmailAndPassword(auth, e, p);
+    },
+    restablecerClave: async (email) => {
+      try {
+        await sendPasswordResetEmail(auth, email.trim());
+      } catch (e) {
+        // Anti-enumeración: "no existe esa cuenta" se trata igual que un envío correcto.
+        if ((e as { code?: string }).code !== 'auth/user-not-found') throw e;
+      }
+    },
+    cambiarClave: async (actual, nueva) => {
+      const fu = auth.currentUser;
+      if (!fu?.email) throw new Error('No hay una sesión activa.');
+      try {
+        await reauthenticateWithCredential(fu, EmailAuthProvider.credential(fu.email, actual));
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password')
+          throw new Error('La contraseña actual no es correcta.', { cause: e });
+        throw e;
+      }
+      await updatePassword(fu, nueva);
     },
     register: async ({ pass, ...p }) => {
       registering.current = true;

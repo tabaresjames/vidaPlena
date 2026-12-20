@@ -1,7 +1,8 @@
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { usingEmulators } from './lib/firebase';
+import { usePageTitle } from './lib/usePageTitle';
 import Admin from './pages/Admin';
 import Agendar from './pages/Agendar';
 import Citas from './pages/Citas';
@@ -11,6 +12,7 @@ import Historial from './pages/Historial';
 import Login from './pages/Login';
 import Penalizaciones from './pages/Penalizaciones';
 import Perfil from './pages/Perfil';
+import Privacidad from './pages/Privacidad';
 import VerifyEmail from './pages/VerifyEmail';
 import type { Rol } from './types';
 
@@ -25,6 +27,21 @@ const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
   { to: '/admin', label: 'Administración', roles: ['admin'], el: <Admin /> },
 ];
 
+/** Título de la pestaña + encabezado principal (solo para lectores de pantalla) según la sección actual. */
+function Seccion({ items }: { items: { to: string; label: string }[] }) {
+  const { pathname } = useLocation();
+  const actual = items.find((m) => pathname.startsWith(m.to))?.label ?? 'Inicio';
+  usePageTitle(actual);
+  return <h1 className="sr-only">{actual}</h1>;
+}
+
+const Pie = () => (
+  <footer className="foot">
+    <span>Vida Plena · proyecto de portafolio con datos de demostración</span>
+    <a href="/privacidad">Política de privacidad</a>
+  </footer>
+);
+
 function Shell() {
   const { user, loading, logout, emailVerified } = useAuth();
   if (loading)
@@ -33,12 +50,18 @@ function Shell() {
         Cargando…
       </p>
     );
-  if (!user) return <Login />;
+  if (!user)
+    return (
+      <Routes>
+        <Route path="/privacidad" element={<Privacidad />} />
+        <Route path="*" element={<Login />} />
+      </Routes>
+    );
   if (user.rol === 'paciente' && !emailVerified)
     return (
       <>
         <header className="top">
-          <strong>Vida Plena</strong>
+          <strong className="brand">✚ Vida Plena</strong>
           <span className="who" style={{ marginLeft: 'auto' }}>
             <button className="link" onClick={logout}>
               Salir
@@ -51,8 +74,11 @@ function Shell() {
   const items = MENU.filter((m) => m.roles.includes(user.rol));
   return (
     <>
+      <a href="#contenido" className="skip-link">
+        Saltar al contenido
+      </a>
       <header className="top">
-        <strong>Vida Plena</strong>
+        <strong className="brand">✚ Vida Plena</strong>
         <nav aria-label="Principal">
           {items.map((m) => (
             <NavLink key={m.to} to={m.to}>
@@ -70,14 +96,17 @@ function Shell() {
       {usingEmulators && (
         <p className="demo">Modo demostración: datos locales de prueba (emulador). No ingrese datos reales.</p>
       )}
-      <main>
+      <main id="contenido">
+        <Seccion items={items} />
         <Routes>
           {items.map((m) => (
             <Route key={m.to} path={m.to} element={m.el} />
           ))}
+          <Route path="/privacidad" element={<Privacidad />} />
           <Route path="*" element={<Navigate to="/citas" replace />} />
         </Routes>
       </main>
+      <Pie />
     </>
   );
 }

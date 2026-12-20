@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 /** Diálogo modal accesible (elemento <dialog> nativo: foco atrapado, Esc cierra, aria-modal implícito). */
 export function ConfirmDialog({
@@ -8,6 +8,8 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Volver',
   danger,
+  busy,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: {
@@ -17,10 +19,15 @@ export function ConfirmDialog({
   confirmLabel: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** Mientras hay una operación en curso se bloquean los botones (evita el doble clic). */
+  busy?: boolean;
+  /** Deshabilita «Confirmar» (por ejemplo, si el formulario tiene un conflicto). */
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -32,19 +39,19 @@ export function ConfirmDialog({
       ref={ref}
       onCancel={(e) => {
         e.preventDefault();
-        onCancel();
+        if (!busy) onCancel();
       }}
-      aria-labelledby="dlg-title"
+      aria-labelledby={titleId}
       className="dialog"
     >
-      <h3 id="dlg-title">{title}</h3>
-      <div>{children}</div>
-      <div className="actions" style={{ marginTop: '1rem', justifyContent: 'flex-end' }}>
-        <button type="button" className="link" onClick={onCancel}>
+      <h3 id={titleId}>{title}</h3>
+      <div className="dialog-body">{children}</div>
+      <div className="actions dialog-actions">
+        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
           {cancelLabel}
         </button>
-        <button type="button" className={danger ? 'danger' : ''} onClick={onConfirm}>
-          {confirmLabel}
+        <button type="button" className={danger ? 'danger' : ''} onClick={onConfirm} disabled={busy || confirmDisabled}>
+          {busy ? 'Procesando…' : confirmLabel}
         </button>
       </div>
     </dialog>
