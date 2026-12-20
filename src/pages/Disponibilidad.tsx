@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Card, Status, useAsync } from '../components/ui';
-import { crearDisponibilidad, getMisDisponibilidades } from '../lib/db';
+import { agregarVentana, getMisDisponibilidades } from '../lib/db';
 import { seSolapan, toMinutes } from '../lib/slots';
 
 export default function Disponibilidad() {
@@ -14,8 +14,8 @@ export default function Disponibilidad() {
   async function add(e: FormEvent) {
     e.preventDefault(); setMsg('');
     if (toMinutes(fin) <= toMinutes(ini)) return setMsg('La hora fin debe ser posterior a la hora inicio.');
-    if (data?.some((d) => d.fecha === fecha && seSolapan(d, { horaInicio: ini, horaFin: fin }))) return setMsg('Ese horario se solapa con otro ya registrado.');
-    try { await crearDisponibilidad({ medicoId: user!.id, fecha, horaInicio: ini, horaFin: fin }); reload(); }
+    if (data?.some((d) => d.fecha === fecha && d.ventanas.some((v) => seSolapan(v, { horaInicio: ini, horaFin: fin })))) return setMsg('Ese horario se solapa con otro ya registrado.');
+    try { await agregarVentana(user!.id, fecha, { horaInicio: ini, horaFin: fin }); reload(); }
     catch (x) { setMsg(x instanceof Error ? x.message : 'Error'); }
   }
   return (
@@ -28,7 +28,7 @@ export default function Disponibilidad() {
       </form>
       {msg && <p role="alert" className="error">{msg}</p>}
       <Status loading={loading} error={error} empty={!loading && !data?.length} />
-      <ul>{[...(data ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((d) => <li key={d.id}>{d.fecha}: {d.horaInicio}–{d.horaFin}</li>)}</ul>
+      <ul>{[...(data ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((d) => <li key={d.id}>{d.fecha}: {d.ventanas.map((v) => `${v.horaInicio}–${v.horaFin}`).join(' · ')}</li>)}</ul>
     </Card>
   );
 }

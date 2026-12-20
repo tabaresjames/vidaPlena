@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Card, Status, useAsync } from '../components/ui';
-import { agendarCita, getDisponibilidad, getEspecialidades, getMedicos, getReservasMedicoDia } from '../lib/db';
+import { agendarCita, getDisponibilidad, getEspecialidades, getMedicos, getReservasMedicoDia, getUsuariosPorRol } from '../lib/db';
 import { cop } from '../lib/format';
 import { slotsLibres } from '../lib/slots';
 
@@ -10,6 +10,9 @@ export default function Agendar() {
   const u = user!;
   const esp = useAsync(getEspecialidades, []);
   const med = useAsync(getMedicos, []);
+  const staff = u.rol === 'admin' || u.rol === 'recepcion';
+  const pacs = useAsync(() => (staff ? getUsuariosPorRol('paciente') : Promise.resolve([])), [staff]);
+  const [pacId, setPacId] = useState('');
   const [espId, setEspId] = useState(''); const [medId, setMedId] = useState('');
   const [fecha, setFecha] = useState('');
   const [loaded, setLoaded] = useState<{ key: string; list: string[] }>({ key: '', list: [] });
@@ -27,7 +30,8 @@ export default function Agendar() {
     if (!medId || !fecha) return;
     let vivo = true;
     (async () => {
-      const [ventanas, ocupados] = await Promise.all([getDisponibilidad(medId, fecha), getReservasMedicoDia(medId, fecha)]);
+      const [disp, ocupados] = await Promise.all([getDisponibilidad(medId, fecha), getReservasMedicoDia(medId, fecha)]);
+      const ventanas = disp?.ventanas ?? [];
       if (vivo) setLoaded({ key: `${medId}|${fecha}`, list: slotsLibres(ventanas, ocupados, { fecha }) });
     })().catch((e) => setMsg(e.message));
     return () => { vivo = false; };
@@ -35,10 +39,12 @@ export default function Agendar() {
 
   async function reservar(hora: string) {
     if (!medico || !especialidad) return;
+    const paciente = staff ? pacs.data?.find((x) => x.id === pacId) : u;
+    if (!paciente) { setMsg('Seleccione el paciente.'); return; }
     setBusy(true); setMsg('');
     try {
       await agendarCita({
-        pacienteId: u.id, pacienteNombre: `${u.nombre} ${u.apellido}`, medicoId: medico.id,
+        pacienteId: paciente.id, pacienteNombre: `${paciente.nombre} ${paciente.apellido}`, medicoId: medico.id,
         medicoNombre: `${medico.nombre} ${medico.apellido}`, especialidadId: espId, fecha, hora, monto: especialidad.tarifaBase,
       });
       setMsg(`✅ Cita reservada el ${fecha} a las ${hora}.`);
@@ -52,6 +58,12 @@ export default function Agendar() {
   return (
     <Card title="Agendar cita">
       <Status loading={esp.loading || med.loading} error={esp.error || med.error} />
+      {staff && <label>Paciente
+        <select value={pacId} onChange={(e) => setPacId(e.target.value)}>
+          <option value="">Seleccione…</option>
+          {pacs.data?.map((x) => <option key={x.id} value={x.id}>{x.nombre} {x.apellido}</option>)}
+        </select>
+      </label>}
       <label>Especialidad
         <select value={espId} onChange={(e) => { setEspId(e.target.value); setMedId(''); }}>
           <option value="">Seleccione…</option>

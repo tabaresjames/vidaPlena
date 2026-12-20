@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, writeBatch, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -27,8 +27,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/pac2'), user('paciente'));
     await setDoc(doc(db, 'users/inactivo'), user('admin', { activo: false }));
     await setDoc(doc(db, 'historiales/h1'), { pacienteId: 'pac1', medicoId: 'med1', diagnostico: 'Gripe' });
-    await setDoc(doc(db, 'citas/c1'), { pacienteId: 'pac1', medicoId: 'med1', estado: 'pendiente', monto: 50000 });
-    await setDoc(doc(db, 'reservas/med1_2026-12-21_09:00'), { pacienteId: 'pac1', medicoId: 'med1', citaId: 'c1' });
+    await setDoc(doc(db, 'especialidades/e1'), { nombre: 'Cardio', tarifaBase: 50000 });
+    await setDoc(doc(db, 'disponibilidad/med1_2026-12-21'), { medicoId: 'med1', fecha: '2026-12-21', slots: ['09:00', '09:30', '10:00'] });
+    await setDoc(doc(db, 'citas/c1'), { pacienteId: 'pac1', medicoId: 'med1', estado: 'pendiente', monto: 50000, fecha: '2026-12-21', hora: '09:00' });
+    await setDoc(doc(db, 'reservas/med1_2026-12-21_09:00'), { pacienteId: 'pac1', medicoId: 'med1', fecha: '2026-12-21', citaId: 'c1' });
   });
 });
 
@@ -83,8 +85,9 @@ describe('Historias clínicas (datos sensibles)', () => {
     await assertFails(getDocs(collection(as('pac1'), 'historiales')));
   });
   it('el médico crea a su nombre y es inmutable', async () => {
-    await assertSucceeds(setDoc(doc(as('med1'), 'historiales/h2'), { pacienteId: 'pac1', medicoId: 'med1', diagnostico: 'Control' }));
-    await assertFails(setDoc(doc(as('med1'), 'historiales/h3'), { pacienteId: 'pac1', medicoId: 'med2', diagnostico: 'Suplantación' }));
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'citas/c1'), { estado: 'confirmada' }));
+    await assertSucceeds(setDoc(doc(as('med1'), 'historiales/c1'), { citaId: 'c1', pacienteId: 'pac1', medicoId: 'med1', diagnostico: 'Control' }));
+    await assertFails(setDoc(doc(as('med1'), 'historiales/h3'), { citaId: 'c1', pacienteId: 'pac1', medicoId: 'med2', diagnostico: 'Suplantación' }));
     await assertFails(updateDoc(doc(as('med1'), 'historiales/h1'), { diagnostico: 'Alterado' }));
     await assertFails(deleteDoc(doc(as('med1'), 'historiales/h1')));
   });
@@ -95,24 +98,32 @@ describe('Citas y reservas', () => {
     await assertSucceeds(getDoc(doc(as('pac1'), 'citas/c1')));
     await assertFails(getDoc(doc(as('pac2'), 'citas/c1')));
   });
+  const agendar = (uid: string, over = {}, hora = '09:30') => {
+    const db = as(uid); const b = writeBatch(db);
+    const c = { pacienteId: 'pac2', medicoId: 'med1', especialidadId: 'e1', fecha: '2026-12-21', hora, estado: 'pendiente', monto: 50000, ...over };
+    b.set(doc(db, 'citas/c2'), c);
+    b.set(doc(db, `reservas/med1_2026-12-21_${hora}`), { pacienteId: c.pacienteId, medicoId: 'med1', fecha: '2026-12-21', citaId: 'c2' });
+    return b.commit();
+  };
   it('paciente agenda para sí mismo, no para otro, y siempre como pendiente', async () => {
-    const c = { pacienteId: 'pac2', medicoId: 'med1', estado: 'pendiente', monto: 1000 };
-    await assertSucceeds(setDoc(doc(as('pac2'), 'citas/c2'), c));
-    await assertFails(setDoc(doc(as('pac2'), 'citas/c3'), { ...c, pacienteId: 'pac1' }));
-    await assertFails(setDoc(doc(as('pac2'), 'citas/c4'), { ...c, estado: 'realizada' }));
-    await assertFails(setDoc(doc(as('pac2'), 'citas/c5'), { ...c, monto: -5 }));
+    await assertSucceeds(agendar('pac2'));
+  });
+  it('no puede agendar a nombre de otro paciente, ni con otro estado, ni con monto distinto', async () => {
+    await assertFails(agendar('pac2', { pacienteId: 'pac1' }));
+    await assertFails(agendar('pac2', { estado: 'realizada' }));
+    await assertFails(agendar('pac2', { monto: 1 }));
   });
   it('NO se puede reservar un horario ya ocupado (doble reserva)', async () => {
-    await assertFails(setDoc(doc(as('pac2'), 'reservas/med1_2026-12-21_09:00'), { pacienteId: 'pac2', medicoId: 'med1', citaId: 'x' }));
-    await assertSucceeds(setDoc(doc(as('pac2'), 'reservas/med1_2026-12-21_09:30'), { pacienteId: 'pac2', medicoId: 'med1', citaId: 'x' }));
+    await assertFails(agendar('pac2', {}, '09:00'));   // ya lo tiene pac1
+    await assertSucceeds(agendar('pac2', {}, '09:30'));
   });
   it('el paciente solo puede cancelar su cita, nada más', async () => {
-    await assertSucceeds(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp(), canceladaPor: 'paciente' }));
     await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { monto: 0 }));
-    await assertFails(updateDoc(doc(as('pac2'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('pac2'), 'citas/c1'), { estado: 'cancelada', canceladaEn: serverTimestamp(), canceladaPor: 'paciente' }));
   });
   it('el paciente no puede falsificar la hora de cancelación', async () => {
-    await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: new Date('2020-01-01') }));
+    await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'cancelada', canceladaEn: new Date('2020-01-01'), canceladaPor: 'paciente' }));
   });
   it('el paciente no puede marcarse la cita como realizada', async () => {
     await assertFails(updateDoc(doc(as('pac1'), 'citas/c1'), { estado: 'realizada' }));
@@ -125,10 +136,11 @@ describe('Citas y reservas', () => {
 
 describe('Penalizaciones y catálogo', () => {
   it('solo el personal crea penalizaciones; no se borran', async () => {
-    const p = { pacienteId: 'pac1', citaId: 'c1', monto: 10000, motivo: 'Cancelación tardía', estado: 'pendiente' };
-    await assertSucceeds(setDoc(doc(as('rec1'), 'penalizaciones/p1'), p));
-    await assertFails(setDoc(doc(as('pac1'), 'penalizaciones/p2'), p));
-    await assertFails(deleteDoc(doc(as('rec1'), 'penalizaciones/p1')));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'citas/cx'), { pacienteId: 'pac1', medicoId: 'med1', estado: 'cancelada', canceladaPor: 'paciente', monto: 50000 }));
+    const p = { pacienteId: 'pac1', citaId: 'cx', monto: 10000, motivo: 'Cancelación tardía', estado: 'pendiente' };
+    await assertSucceeds(setDoc(doc(as('rec1'), 'penalizaciones/cx'), p));
+    await assertFails(setDoc(doc(as('pac1'), 'penalizaciones/cx'), p));
+    await assertFails(deleteDoc(doc(as('rec1'), 'penalizaciones/cx')));
   });
   it('solo admin gestiona especialidades', async () => {
     await assertSucceeds(setDoc(doc(as('admin1'), 'especialidades/e1'), { nombre: 'Cardiología', tarifaBase: 80000 }));

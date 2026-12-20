@@ -3,13 +3,13 @@ import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } 
 
 // Configuración de Firebase
 const firebaseConfig = {
-    apiKey: "AIzaSyAqxBk2-ylLKAb77_FYAlTl3HyV7kdtdSQ",
-    authDomain: "citas-medicas-de-una-clinica.firebaseapp.com",
-    projectId: "citas-medicas-de-una-clinica",
-    storageBucket: "citas-medicas-de-una-clinica.firebasestorage.app",
-    messagingSenderId: "369622829616",
-    appId: "1:369622829616:web:e220a3057664b45131fbf5",
-    measurementId: "G-RHJ3L6BVH3"
+    apiKey: "REDACTED_API_KEY",
+    authDomain: "REDACTED_PROJECT.firebaseapp.com",
+    projectId: "REDACTED_PROJECT",
+    storageBucket: "REDACTED_PROJECT.firebasestorage.app",
+    messagingSenderId: "REDACTED",
+    appId: "REDACTED",
+    measurementId: "REDACTED"
 };
 
 // Inicialización de Firebase

@@ -36,3 +36,7 @@ export function slotsLibres(
 /** ¿Se solapan dos ventanas del mismo día? Útil para validar al crear disponibilidad. */
 export const seSolapan = (a: { horaInicio: string; horaFin: string }, b: { horaInicio: string; horaFin: string }) =>
   toMinutes(a.horaInicio) < toMinutes(b.horaFin) && toMinutes(b.horaInicio) < toMinutes(a.horaFin);
+
+/** Une varias ventanas en la lista única de horarios ofrecidos (lo que las reglas de Firestore comprueban). */
+export const slotsDeVentanas = (ventanas: { horaInicio: string; horaFin: string }[], duracion = 30): string[] =>
+  [...new Set(ventanas.flatMap((v) => generarSlots(v.horaInicio, v.horaFin, duracion)))].sort();

@@ -27,3 +27,10 @@ describe('utilidades', () => {
     expect(seSolapan({ horaInicio: '08:00', horaFin: '10:00' }, { horaInicio: '10:00', horaFin: '11:00' })).toBe(false);
   });
 });
+
+import { slotsDeVentanas } from '../../src/lib/slots';
+describe('slotsDeVentanas', () => {
+  it('une mañana y tarde sin duplicados y ordenado', () =>
+    expect(slotsDeVentanas([{ horaInicio: '14:00', horaFin: '15:00' }, { horaInicio: '08:00', horaFin: '09:00' }, { horaInicio: '08:30', horaFin: '09:30' }]))
+      .toEqual(['08:00', '08:30', '09:00', '14:00', '14:30']));
+});

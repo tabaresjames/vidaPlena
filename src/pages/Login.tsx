@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 
 export default function Login() {
-  const { login, register } = useAuth();
+  const { login, register, blocked } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [f, setF] = useState({ nombre: '', apellido: '', email: '', telefono: '', pass: '' });
   const [err, setErr] = useState('');
@@ -24,8 +24,8 @@ export default function Login() {
           <label>Teléfono<input value={f.telefono} onChange={set('telefono')} inputMode="tel" /></label>
         </>}
         <label>Correo<input required type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
-        <label>Contraseña<input required type="password" minLength={6} value={f.pass} onChange={set('pass')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
-        {err && <p role="alert" className="error">{err}</p>}
+        <label>Contraseña<input required type="password" minLength={8} value={f.pass} onChange={set('pass')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+        {(err || blocked) && <p role="alert" className="error">{err || blocked}</p>}
         <button type="submit">{mode === 'login' ? 'Entrar' : 'Registrarme'}</button>
         <button type="button" className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
           {mode === 'login' ? '¿Eres paciente nuevo? Crea tu cuenta' : 'Ya tengo cuenta'}

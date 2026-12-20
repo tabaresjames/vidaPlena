@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import { Badge, Card, Status, useAsync } from '../components/ui';
 import { actualizarUsuario, getEspecialidades, getUsuarios, guardarEspecialidad } from '../lib/db';
 import { cop } from '../lib/format';
@@ -7,6 +8,7 @@ import type { Rol } from '../types';
 const ROLES: Rol[] = ['paciente', 'medico', 'recepcion', 'admin'];
 
 export default function Admin() {
+  const { user: yo } = useAuth();
   const users = useAsync(getUsuarios, []);
   const esp = useAsync(getEspecialidades, []);
   const [nombre, setNombre] = useState(''); const [tarifa, setTarifa] = useState('');
@@ -28,12 +30,12 @@ export default function Admin() {
         <tbody>{users.data?.map((u) => (
           <tr key={u.id}>
             <td>{u.nombre} {u.apellido}</td><td>{u.email}</td>
-            <td><select aria-label={`Rol de ${u.nombre}`} value={u.rol} onChange={(e) => guard(() => actualizarUsuario(u.id, { rol: e.target.value as Rol }), users.reload)}>
+            <td><select aria-label={`Rol de ${u.nombre}`} value={u.rol} disabled={u.id === yo?.id} onChange={(e) => guard(() => actualizarUsuario(u.id, { rol: e.target.value as Rol }), users.reload)}>
               {ROLES.map((r) => <option key={r}>{r}</option>)}</select></td>
             <td>{u.rol === 'medico' && <select aria-label={`Especialidad de ${u.nombre}`} value={u.especialidadId ?? ''} onChange={(e) => guard(() => actualizarUsuario(u.id, { especialidadId: e.target.value }), users.reload)}>
               <option value="">—</option>{esp.data?.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select>}</td>
             <td><Badge value={u.activo ? 'activo' : 'inactivo'} /></td>
-            <td><button className={u.activo ? 'danger' : ''} onClick={() => guard(() => actualizarUsuario(u.id, { activo: !u.activo }), users.reload)}>{u.activo ? 'Desactivar' : 'Activar'}</button></td>
+            <td><button disabled={u.id === yo?.id} title={u.id === yo?.id ? 'No puedes desactivar tu propia cuenta' : undefined} className={u.activo ? 'danger' : ''} onClick={() => guard(() => actualizarUsuario(u.id, { activo: !u.activo }), users.reload)}>{u.activo ? 'Desactivar' : 'Activar'}</button></td>
           </tr>))}</tbody>
       </table></div>
     </Card>

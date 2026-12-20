@@ -13,12 +13,12 @@ export default function Penalizaciones() {
       <p className="muted">Regla: cancelar con menos de 24 h de antelación genera una penalización del 20 % de la tarifa. Las penalizaciones no se borran: se anulan.</p>
       <Status loading={loading} error={error} empty={!loading && !data?.length} />
       <div className="table-wrap"><table>
-        <thead><tr><th>Cita</th><th>Monto</th><th>Motivo</th><th>Estado</th>{staff && <th />}</tr></thead>
+        <thead><tr><th>Cita (fecha)</th><th>Monto</th><th>Motivo</th><th>Estado</th>{staff && <th />}</tr></thead>
         <tbody>{data?.map((p) => (
-          <tr key={p.id}><td>{p.citaId.slice(0, 6)}</td><td>{cop(p.monto)}</td><td>{p.motivo}</td><td><Badge value={p.estado} /></td>
-            {staff && <td className="actions">{p.estado === 'pendiente' && <>
+          <tr key={p.id}><td>{p.citaFecha ? `${p.citaFecha} ${p.citaHora ?? ''}` : p.citaId.slice(0, 6)}</td><td>{cop(p.monto)}</td><td>{p.motivo}</td><td><Badge value={p.estado} /></td>
+            {staff && <td><div className="actions">{p.estado === 'pendiente' && <>
               <button onClick={async () => { await cambiarEstadoPenalizacion(p.id, 'pagada'); reload(); }}>Marcar pagada</button>
-              <button className="danger" onClick={async () => { await cambiarEstadoPenalizacion(p.id, 'anulada'); reload(); }}>Anular</button></>}</td>}
+              <button className="danger" onClick={async () => { await cambiarEstadoPenalizacion(p.id, 'anulada'); reload(); }}>Anular</button></>}</div></td>}
           </tr>))}</tbody>
       </table></div>
     </Card>

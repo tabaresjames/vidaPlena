@@ -63,5 +63,57 @@ assert.equal(await pac.getByRole('link', { name: 'Administración' }).count(), 0
 await pac.goto(URL + '/admin');
 await pac.getByRole('navigation', { name: 'Principal' }).waitFor();
 assert.ok(!(await pac.content()).includes('Usuarios y roles'));
+
+// ---- QA extra ----
+// 6) Carrera: dos pacientes ven el mismo horario libre y ambos intentan reservarlo => solo uno lo logra
+const reg = async (email) => { // registro de paciente nuevo (verifica que el registro no sea expulsado)
+  const p = await (await browser.newContext()).newPage(); await p.goto(URL);
+  await p.getByRole('button', { name: /Crea tu cuenta/ }).click();
+  await p.getByLabel('Nombre').fill('Nuevo'); await p.getByLabel('Apellido').fill('Paciente'); await p.getByLabel('Teléfono').fill('3000000000');
+  await p.getByLabel('Correo').fill(email); await p.getByLabel('Contraseña').fill('clave-segura-1');
+  await p.getByRole('button', { name: 'Registrarme' }).click();
+  await p.getByRole('navigation', { name: 'Principal' }).waitFor();
+  return p;
+};
+const sufijo = Date.now();
+const A = await reg(`a${sufijo}@demo.co`), B = await reg(`b${sufijo}@demo.co`);
+const abrir = async (p) => {
+  await p.getByRole('link', { name: 'Agendar' }).click();
+  await p.getByLabel('Especialidad').selectOption({ index: 1 }); await p.getByLabel('Médico').selectOption({ index: 1 });
+  await p.getByLabel('Fecha').fill(manana); await p.getByRole('button', { name: '10:00' }).waitFor();
+};
+await abrir(A); await abrir(B);
+await Promise.all([A.getByRole('button', { name: '10:00' }).click(), B.getByRole('button', { name: '10:00' }).click()]);
+await Promise.all([A, B].map((p) => p.locator('[role=status]').filter({ hasText: /reservada|ocupado|reservado/ }).waitFor()));
+const textos = await Promise.all([A, B].map((p) => p.locator('[role=status]').first().innerText()));
+const ganadores = textos.filter((t) => t.includes('Cita reservada')).length;
+assert.equal(ganadores, 1, `exactamente una reserva debe prosperar, hubo ${ganadores}: ${textos}`);
+
+// 7) Usuario desactivado: no entra y ve un mensaje claro
+const ina = await (await browser.newContext()).newPage(); await ina.goto(URL);
+await ina.getByLabel('Correo').fill('inactivo@demo.co'); await ina.getByLabel('Contraseña').fill('demo1234');
+await ina.getByRole('button', { name: 'Entrar' }).click();
+await ina.getByText('Tu cuenta está desactivada').waitFor();
+
+// 8) El admin no puede desactivarse a sí mismo
+const adm = await (await browser.newContext()).newPage(); await login(adm, 'admin@demo.co');
+await adm.getByRole('link', { name: 'Administración' }).click();
+await adm.getByRole('row', { name: /Ana Admin/ }).getByRole('button').waitFor();
+assert.ok(await adm.getByRole('row', { name: /Ana Admin/ }).getByRole('button').isDisabled(), 'el admin no debe poder desactivarse');
+
+// 9) Cancelación tardía (<24 h): el paciente cancela, recepción ve la penalización sugerida (una sola vez) y el paciente la ve
+pac.once('dialog', (d) => d.accept());
+await pac.getByRole('link', { name: 'Citas' }).click();
+const fila = pac.getByRole('row', { name: /Paula Mejía/ });
+await fila.getByRole('button', { name: 'Cancelar' }).click();
+await pac.getByText('Cita cancelada').waitFor();
+await rec.reload(); await rec.getByRole('button', { name: 'Evaluar penalización' }).waitFor();
+await rec.getByRole('button', { name: 'Evaluar penalización' }).click();
+await rec.getByText('Penalización aplicada').waitFor();
+await rec.getByRole('button', { name: 'Evaluar penalización' }).waitFor({ state: 'detached', timeout: 5000 }); // ya no se ofrece penalizar de nuevo
+await pac.getByRole('link', { name: 'Penalizaciones' }).click();
+await pac.getByRole('cell', { name: /16\.000/ }).waitFor();   // 20 % de $80.000
+
+
 console.log('E2E OK');
 await browser.close();

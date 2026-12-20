@@ -6,6 +6,14 @@ Sistema web de **gestión de citas médicas** para una clínica: agendamiento po
 
 > 🚧 Demo pública: _próximamente (Firebase Hosting)_ · Datos 100 % sintéticos.
 
+## Capturas
+
+| Agendar (recepción) | Citas (recepción) |
+|---|---|
+| ![Agendar](docs/screenshots/04-recepcion-agendar.png) | ![Citas](docs/screenshots/03-recepcion-citas.png) |
+| **Administración** | **Penalizaciones (paciente)** |
+| ![Admin](docs/screenshots/02-admin.png) | ![Penalizaciones](docs/screenshots/08-paciente-penalizaciones.png) |
+
 ## El problema
 
 La versión inicial (carpeta [`legacy/`](legacy)) funcionaba, pero tenía fallos serios para un sistema que maneja datos de salud:
@@ -29,7 +37,7 @@ Principio: **denegar por defecto**. El cliente nunca es de confianza; las reglas
 - Penalizaciones y historias clínicas no se borran (se anulan / se corrige con un nuevo registro).
 - Usuarios desactivados pierden todos sus privilegios.
 
-**25 pruebas automáticas de reglas** (emulador) lo verifican: `npm run test:rules`.
+**52 pruebas automáticas de reglas** (emulador), 26 de ellas adversariales, lo verifican: `npm run test:rules`. Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
 
 ## Regla de negocio
 
@@ -101,7 +109,7 @@ Principle: **deny by default**. The client is never trusted; [`firestore.rules`]
 - Penalties and medical records are never deleted (voided / corrected by a new record).
 - Deactivated users lose all privileges.
 
-**25 automated rules tests** (emulator) verify this: `npm run test:rules`.
+**52 automated rules tests** (emulator), 26 of them adversarial, verify this: `npm run test:rules`. Full report in [`QA_REPORT.md`](QA_REPORT.md).
 
 ### Business rule
 
