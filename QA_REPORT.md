@@ -72,7 +72,7 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ no implementado
 | Componentes, sin `alert`/`prompt` | 🟡 | Mensajes en pantalla. Queda un `confirm` nativo al cancelar con menos de 24 h |
 | Accesibilidad AA | 🟡 | axe-core: 0 violaciones en 6 vistas. Sin auditoría manual ni prueba con lector de pantalla |
 | Responsive | 🟡 | Tablas con scroll horizontal y rejilla flexible; **solo verificado en escritorio (1280 px)** |
-| Pruebas unitarias + E2E + CI | 🟡 | CI definido en `.github/workflows/ci.yml` pero la E2E no corre en CI. El CI no se había ejecutado antes de subir el código |
+| Pruebas unitarias + E2E + CI | 🟡 | CI en GitHub Actions **ejecutado con éxito** (lint, tipos, unitarias, 52 de reglas y build). La E2E aún no corre en CI |
 
 ### Fase 5: Despliegue
 | Criterio | Estado | Nota |
