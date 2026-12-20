@@ -8,11 +8,13 @@ Sistema web de **gestión de citas médicas** para una clínica: agendamiento po
 
 ## Capturas
 
-| Agendar (recepción) | Citas (recepción) |
+| Agendar: resumen de confirmación (paciente) | Citas (recepción) |
 |---|---|
-| ![Agendar](docs/screenshots/04-recepcion-agendar.png) | ![Citas](docs/screenshots/03-recepcion-citas.png) |
-| **Administración** | **Penalizaciones (paciente)** |
-| ![Admin](docs/screenshots/02-admin.png) | ![Penalizaciones](docs/screenshots/08-paciente-penalizaciones.png) |
+| ![Agendar](docs/screenshots/agendar-resumen.png) | ![Citas](docs/screenshots/citas-recepcion.png) |
+| **Especialidades y tarifas (admin)** | **Usuarios y roles (admin)** |
+| ![Especialidades](docs/screenshots/admin-especialidades.png) | ![Usuarios](docs/screenshots/admin-usuarios.png) |
+
+<p align="center"><img src="docs/screenshots/movil-citas.png" alt="Citas en móvil" width="260"></p>
 
 ## El problema
 
