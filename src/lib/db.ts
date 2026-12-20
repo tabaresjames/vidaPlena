@@ -101,6 +101,9 @@ export const cambiarEstadoPenalizacion = (id: string, estado: Penalizacion['esta
   updateDoc(doc(db, 'penalizaciones', id), { estado });
 
 export const guardarEspecialidad = (e: Omit<Especialidad, 'id'>) => addDoc(collection(db, 'especialidades'), e);
+/** Datos de contacto propios: las reglas solo permiten estos tres campos (nunca rol ni estado). */
+export const actualizarMiPerfil = (uid: string, d: Pick<Usuario, 'nombre' | 'apellido'> & { telefono: string }) =>
+  updateDoc(doc(db, 'users', uid), d);
 export const actualizarUsuario = (id: string, data: Partial<Usuario>) => updateDoc(doc(db, 'users', id), data);
 
 /** Historia clínica (id = id de la cita) y cierre de la cita en un solo lote atómico. */

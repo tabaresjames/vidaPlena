@@ -74,8 +74,8 @@ const reg = async (email) => {
   const p = await (await browser.newContext()).newPage();
   await p.goto(URL);
   await p.getByRole('button', { name: /Crea tu cuenta/ }).click();
-  await p.getByLabel('Nombre').fill('Nuevo');
-  await p.getByLabel('Apellido').fill('Paciente');
+  await p.getByLabel('Nombre(s)').fill('Nuevo');
+  await p.getByLabel('Apellido(s)').fill('Paciente');
   await p.getByLabel('Teléfono').fill('3000000000');
   await p.getByLabel('Correo').fill(email);
   await p.getByLabel('Contraseña').fill('clave-segura-1');
@@ -144,15 +144,28 @@ await login(adm, 'admin@demo.co');
 await adm.getByRole('link', { name: 'Administración' }).click();
 await adm
   .getByRole('row', { name: /Ana Admin/ })
-  .getByRole('button')
+  .getByRole('button', { name: 'Desactivar' })
   .waitFor();
 assert.ok(
   await adm
     .getByRole('row', { name: /Ana Admin/ })
-    .getByRole('button')
+    .getByRole('button', { name: 'Desactivar' })
     .isDisabled(),
   'el admin no debe poder desactivarse',
 );
+
+// 8b) El admin corrige el nombre de otro usuario desde la tabla
+await adm.getByRole('button', { name: 'Editar nombre de Rosa Recepción' }).click();
+await adm.getByLabel('Nombre de Rosa').fill('Rosa María');
+await adm.getByRole('button', { name: 'Guardar' }).click();
+await adm.getByText('Rosa María Recepción').waitFor();
+
+// 8c) Mi perfil: el paciente corrige su nombre y se refleja en la barra superior
+await pac.getByRole('link', { name: 'Mi perfil' }).click();
+await pac.getByLabel('Nombre(s)').fill('Pablo Andrés');
+await pac.getByRole('button', { name: 'Guardar cambios' }).click();
+await pac.getByText('Datos actualizados.').waitFor();
+await pac.getByText(/Pablo Andrés · paciente/).waitFor();
 
 // 9) Cancelación tardía (<24 h): el paciente cancela, recepción ve la penalización sugerida (una sola vez) y el paciente la ve
 await pac.getByRole('link', { name: 'Citas' }).click();

@@ -15,6 +15,7 @@ export default function Admin() {
   const [nombre, setNombre] = useState('');
   const [tarifa, setTarifa] = useState('');
   const [msg, setMsg] = useState('');
+  const [editando, setEditando] = useState<{ id: string; nombre: string; apellido: string } | null>(null);
 
   const guard = async (fn: () => Promise<unknown>, after: () => void) => {
     try {
@@ -61,7 +62,55 @@ export default function Admin() {
               {users.data?.map((u) => (
                 <tr key={u.id}>
                   <td>
-                    {u.nombre} {u.apellido}
+                    {editando?.id === u.id ? (
+                      <form
+                        className="row"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          guard(
+                            () =>
+                              actualizarUsuario(u.id, {
+                                nombre: editando.nombre.trim(),
+                                apellido: editando.apellido.trim(),
+                              }),
+                            () => {
+                              setEditando(null);
+                              users.reload();
+                            },
+                          );
+                        }}
+                      >
+                        <input
+                          required
+                          aria-label={`Nombre de ${u.nombre}`}
+                          value={editando.nombre}
+                          maxLength={80}
+                          onChange={(e) => setEditando({ ...editando, nombre: e.target.value })}
+                        />
+                        <input
+                          required
+                          aria-label={`Apellido de ${u.nombre}`}
+                          value={editando.apellido}
+                          maxLength={80}
+                          onChange={(e) => setEditando({ ...editando, apellido: e.target.value })}
+                        />
+                        <button type="submit">Guardar</button>
+                        <button type="button" className="link" onClick={() => setEditando(null)}>
+                          Cancelar
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        {u.nombre} {u.apellido}{' '}
+                        <button
+                          className="link"
+                          aria-label={`Editar nombre de ${u.nombre} ${u.apellido}`}
+                          onClick={() => setEditando({ id: u.id, nombre: u.nombre, apellido: u.apellido })}
+                        >
+                          Editar
+                        </button>
+                      </>
+                    )}
                   </td>
                   <td>{u.email}</td>
                   <td>

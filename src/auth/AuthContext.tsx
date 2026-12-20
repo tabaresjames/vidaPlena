@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
-import { crearPerfil } from '../lib/db';
+import { actualizarMiPerfil, crearPerfil } from '../lib/db';
 import type { Usuario } from '../types';
 
 interface Ctx {
@@ -18,6 +18,8 @@ interface Ctx {
   /** Los pacientes deben verificar su correo para poder reservar. */
   emailVerified: boolean;
   resendVerification: () => Promise<void>;
+  /** Guarda nombre, apellido y teléfono del usuario actual y refresca la sesión. */
+  guardarPerfil: (d: { nombre: string; apellido: string; telefono: string }) => Promise<void>;
   refreshVerification: () => Promise<boolean>;
   login: (email: string, pass: string) => Promise<void>;
   register: (d: { nombre: string; apellido: string; email: string; telefono: string; pass: string }) => Promise<void>;
@@ -61,6 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     blocked,
     emailVerified,
+    guardarPerfil: async (d) => {
+      if (!user) return;
+      const limpio = { nombre: d.nombre.trim(), apellido: d.apellido.trim(), telefono: d.telefono.trim() };
+      await actualizarMiPerfil(user.id, limpio);
+      setUser({ ...user, ...limpio });
+    },
     resendVerification: async () => {
       if (auth.currentUser) await sendEmailVerification(auth.currentUser);
     },

@@ -27,16 +27,33 @@ export default function Login() {
         {mode === 'register' && (
           <>
             <label>
-              Nombre
-              <input required value={f.nombre} onChange={set('nombre')} maxLength={80} />
+              Nombre(s)
+              <input
+                required
+                value={f.nombre}
+                onChange={set('nombre')}
+                maxLength={80}
+                autoComplete="given-name"
+                aria-describedby="ayuda-nombre"
+              />
             </label>
             <label>
-              Apellido
-              <input required value={f.apellido} onChange={set('apellido')} maxLength={80} />
+              Apellido(s)
+              <input
+                required
+                value={f.apellido}
+                onChange={set('apellido')}
+                maxLength={80}
+                autoComplete="family-name"
+                aria-describedby="ayuda-nombre"
+              />
             </label>
+            <p id="ayuda-nombre" className="muted">
+              Escribe tu nombre real: aparecerá en tus citas e historia clínica.
+            </p>
             <label>
               Teléfono
-              <input value={f.telefono} onChange={set('telefono')} inputMode="tel" />
+              <input value={f.telefono} onChange={set('telefono')} inputMode="tel" autoComplete="tel" />
             </label>
           </>
         )}

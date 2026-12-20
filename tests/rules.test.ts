@@ -126,6 +126,11 @@ describe('Escalada de privilegios', () => {
   it('un paciente no puede cambiarse el rol', async () => {
     await assertFails(updateDoc(doc(as('pac1'), 'users/pac1'), { rol: 'admin' }));
   });
+  it('el perfil propio exige nombre y apellido no vacíos y no permite cambiar el correo', async () => {
+    await assertFails(updateDoc(doc(as('pac1'), 'users/pac1'), { nombre: '' }));
+    await assertFails(updateDoc(doc(as('pac1'), 'users/pac1'), { email: 'otro@x.co' }));
+    await assertSucceeds(updateDoc(doc(as('pac1'), 'users/pac1'), { nombre: 'Pablo', apellido: 'Pérez' }));
+  });
   it('un paciente sí puede editar su teléfono', async () => {
     await assertSucceeds(updateDoc(doc(as('pac1'), 'users/pac1'), { telefono: '3000000000' }));
   });

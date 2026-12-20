@@ -10,6 +10,7 @@ import Disponibilidad from './pages/Disponibilidad';
 import Historial from './pages/Historial';
 import Login from './pages/Login';
 import Penalizaciones from './pages/Penalizaciones';
+import Perfil from './pages/Perfil';
 import VerifyEmail from './pages/VerifyEmail';
 import type { Rol } from './types';
 
@@ -20,6 +21,7 @@ const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
   { to: '/historial', label: 'Historia clínica', roles: ['medico', 'paciente'], el: <Historial /> },
   { to: '/penalizaciones', label: 'Penalizaciones', roles: ['admin', 'recepcion', 'paciente'], el: <Penalizaciones /> },
   { to: '/dashboard', label: 'Métricas', roles: ['admin', 'recepcion'], el: <Dashboard /> },
+  { to: '/perfil', label: 'Mi perfil', roles: ['admin', 'recepcion', 'medico', 'paciente'], el: <Perfil /> },
   { to: '/admin', label: 'Administración', roles: ['admin'], el: <Admin /> },
 ];
 
