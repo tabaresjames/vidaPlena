@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -34,7 +35,7 @@ export default function Citas() {
       setMsg(ok);
       reload();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Error');
+      setMsg(mensajeError(e));
     }
   };
   const citas = [...(data ?? [])].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));

@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 
@@ -15,7 +16,7 @@ export default function Login() {
       if (mode === 'login') await login(f.email, f.pass);
       else await register(f);
     } catch (x) {
-      setErr(x instanceof Error ? x.message : 'Error');
+      setErr(mensajeError(x));
     }
   }
   return (

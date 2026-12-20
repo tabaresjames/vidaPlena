@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Card, Status, useAsync } from '../components/ui';
@@ -45,7 +46,7 @@ export default function Agendar() {
       const [disp, ocupados] = await Promise.all([getDisponibilidad(medId, fecha), getReservasMedicoDia(medId, fecha)]);
       const ventanas = disp?.ventanas ?? [];
       if (vivo) setLoaded({ key: `${medId}|${fecha}`, list: slotsLibres(ventanas, ocupados, { fecha }) });
-    })().catch((e) => setMsg(e.message));
+    })().catch((e) => setMsg(mensajeError(e)));
     return () => {
       vivo = false;
     };

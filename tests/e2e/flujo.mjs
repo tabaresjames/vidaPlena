@@ -129,6 +129,15 @@ await ina.getByLabel('Contraseña').fill('demo1234');
 await ina.getByRole('button', { name: 'Entrar' }).click();
 await ina.getByText('Tu cuenta está desactivada').waitFor();
 
+// 7b) Credenciales incorrectas: mensaje comprensible, sin texto técnico de Firebase
+const mal = await (await browser.newContext()).newPage();
+await mal.goto(URL);
+await mal.getByLabel('Correo').fill('admin@demo.co');
+await mal.getByLabel('Contraseña').fill('clave-equivocada');
+await mal.getByRole('button', { name: 'Entrar' }).click();
+await mal.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos.' }).waitFor();
+assert.ok(!(await mal.getByRole('alert').innerText()).includes('auth/'), 'no se debe mostrar el código técnico');
+
 // 8) El admin no puede desactivarse a sí mismo
 const adm = await (await browser.newContext()).newPage();
 await login(adm, 'admin@demo.co');

@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Carga asíncrona con estados de carga/error (sustituye a los alert/console.log del código original). */
@@ -18,7 +19,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
     fnRef
       .current()
       .then((data) => vivo && setState({ data, error: null, loading: false }))
-      .catch((e) => vivo && setState({ data: null, error: e?.message ?? String(e), loading: false }));
+      .catch((e) => vivo && setState({ data: null, error: mensajeError(e), loading: false }));
     return () => {
       vivo = false;
     };

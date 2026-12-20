@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Card, Status, useAsync } from '../components/ui';
@@ -36,7 +37,7 @@ export default function Disponibilidad() {
       );
       reload();
     } catch (x) {
-      setMsg(x instanceof Error ? x.message : 'Error');
+      setMsg(mensajeError(x));
     }
   }
 
@@ -49,7 +50,7 @@ export default function Disponibilidad() {
       await quitarDia(user!.id, f);
       reload();
     } catch (x) {
-      setMsg(x instanceof Error ? x.message : 'Error');
+      setMsg(mensajeError(x));
     }
   }
 

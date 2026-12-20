@@ -1,3 +1,4 @@
+import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { Badge, Card, Status, useAsync } from '../components/ui';
@@ -21,7 +22,7 @@ export default function Admin() {
       after();
       setMsg('');
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Error');
+      setMsg(mensajeError(e));
     }
   };
   async function addEsp(e: FormEvent) {
