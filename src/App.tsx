@@ -5,6 +5,7 @@ import { usingEmulators } from './lib/firebase';
 import Admin from './pages/Admin';
 import Agendar from './pages/Agendar';
 import Citas from './pages/Citas';
+import Dashboard from './pages/Dashboard';
 import Disponibilidad from './pages/Disponibilidad';
 import Historial from './pages/Historial';
 import Login from './pages/Login';
@@ -17,6 +18,7 @@ const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
   { to: '/disponibilidad', label: 'Disponibilidad', roles: ['medico'], el: <Disponibilidad /> },
   { to: '/historial', label: 'Historia clínica', roles: ['medico', 'paciente'], el: <Historial /> },
   { to: '/penalizaciones', label: 'Penalizaciones', roles: ['admin', 'recepcion', 'paciente'], el: <Penalizaciones /> },
+  { to: '/dashboard', label: 'Métricas', roles: ['admin', 'recepcion'], el: <Dashboard /> },
   { to: '/admin', label: 'Administración', roles: ['admin'], el: <Admin /> },
 ];
 

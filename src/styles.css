@@ -29,3 +29,10 @@ button.link { background:none; color:inherit; text-decoration:underline; padding
 .badge-confirmada,.badge-realizada,.badge-pagada,.badge-activo { background:#d3f0e2; } .badge-cancelada,.badge-anulada,.badge-no_asistio,.badge-inactivo { background:#f8d7d4; } .badge-pendiente { background:#fff0c2; }
 .error { color:var(--danger); } .muted { color:var(--muted); } .notice { background:#e8f3ef; padding:.5rem .8rem; border-radius:8px; }
 .auth { max-width:420px; margin:3rem auto; } .auth h1 { text-align:center; color:var(--primary); } .center { text-align:center; margin-top:3rem; }
+
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.8rem; margin-top:1rem; }
+.kpi { background:#fafcfb; border:1px solid var(--border); border-radius:10px; padding:.8rem 1rem; }
+.kpi span { display:block; font-size:.82rem; color:var(--muted); } .kpi strong { font-size:1.4rem; }
+.bars { list-style:none; margin:0; padding:0; } .bars li { display:grid; grid-template-columns:minmax(90px,170px) 1fr minmax(80px,auto); gap:.6rem; align-items:center; padding:.3rem 0; }
+.bar-track { background:#e7eeec; border-radius:99px; height:.8rem; overflow:hidden; } .bar-fill { display:block; height:100%; background:var(--primary); border-radius:99px; }
+.bar-label { text-transform:capitalize; } .bar-value { font-size:.9rem; text-align:right; }
