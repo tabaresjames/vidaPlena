@@ -3,6 +3,19 @@
 Objetivo: convertir el proyecto académico en una pieza de portafolio que muestre
 **resolución de problemas reales**, buenas prácticas y capacidad de escalar.
 
+## Estado de avance (actualizado)
+
+| Fase | Estado | Pendiente |
+|---|---|---|
+| 0. Base profesional | ✅ Completa | n/a |
+| 1. Seguridad y autenticación | ✅ Completa salvo auditoría | Registro de auditoría y App Check (requieren Cloud Functions / proyecto Firebase real) |
+| 2. Modelo de datos y rendimiento | ✅ Completa salvo sincronización de nombres | Cloud Function que mantenga los nombres desnormalizados; medición real de rendimiento |
+| 3. Funcionalidad de negocio | ✅ Núcleo completo (agendar, agenda semanal, penalización, historia + PDF, métricas) | Recordatorios por correo y penalización 100 % automática (Cloud Functions, plan Blaze); vacaciones por rango |
+| 4. Calidad y experiencia | ✅ Completa | Auditoría manual de accesibilidad con lector de pantalla |
+| 5. Despliegue y portafolio | ⏳ Pendiente | Proyecto Firebase real, Hosting, demo pública, enlace en el README |
+
+Detalle criterio por criterio en [`QA_REPORT.md`](QA_REPORT.md).
+
 ## 1. Diagnóstico
 
 ### 1.1 Seguridad (crítico)

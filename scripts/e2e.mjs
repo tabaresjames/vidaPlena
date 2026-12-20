@@ -11,7 +11,7 @@ const run = (cmd, args, opts = {}) =>
   );
 
 await run('node', ['scripts/seed.mjs']);
-const vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
+const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], {
   env: { ...process.env, VITE_USE_EMULATORS: 'true' },
   stdio: 'ignore',
 });
@@ -29,5 +29,5 @@ try {
   }
   await run('node', ['tests/e2e/flujo.mjs'], { env: { ...process.env, APP_URL: `http://localhost:${PORT}` } });
 } finally {
-  vite.kill();
+  vite.kill(); // proceso único (sin npx de por medio), se detiene limpiamente
 }
