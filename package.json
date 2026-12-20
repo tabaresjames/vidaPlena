@@ -14,7 +14,7 @@
     "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
     "seed": "node scripts/seed.mjs",
     "demo": "firebase emulators:start --project demo-vida-plena --only auth,firestore",
-    "dev:emu": "VITE_USE_EMULATORS=true vite",
+    "dev:emu": "vite --mode emulator",
     "test:all": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:rules",
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-vida-plena \"node scripts/e2e.mjs\"",
     "format": "prettier --write .",
@@ -50,5 +50,8 @@
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }
