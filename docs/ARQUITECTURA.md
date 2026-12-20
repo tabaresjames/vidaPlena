@@ -10,7 +10,7 @@ flowchart LR
   SPA -->|login, verificación de correo| AUTH[Firebase Auth]
   SPA -->|lecturas y escrituras| FS[(Firestore)]
   RULES{{firestore.rules<br/>rol · propiedad · precio · horario · estados}} -.protege.-> FS
-  TESTS[52+ pruebas de reglas<br/>emulador] -.verifican.-> RULES
+  TESTS[98 pruebas de reglas<br/>emulador] -.verifican.-> RULES
   CI[GitHub Actions<br/>lint · tipos · unitarias · reglas · E2E · build] -.ejecuta.-> TESTS
 ```
 
@@ -28,11 +28,13 @@ erDiagram
   citas ||--o| historiales : "una por cita"
   citas ||--o| penalizaciones : "una por cita"
   users { string id PK "uid de Auth" string rol "paciente|medico|recepcion|admin" bool activo string especialidadId }
-  especialidades { string id PK string nombre number tarifaBase }
+  especialidades { string id PK string nombre number tarifaBase bool activa number tarifaAnterior }
   disponibilidad { string id PK "medicoId_fecha" list ventanas list slots }
   reservas { string id PK "medicoId_fecha_hora" string citaId string pacienteId }
   citas { string id PK string estado "pendiente|confirmada|cancelada|realizada|no_asistio" number monto string canceladaPor }
   historiales { string id PK "= id de la cita" string diagnostico string receta }
+  historiales ||--o{ adendas : "aclaraciones inmutables"
+  adendas { string id PK string medicoId string texto timestamp creadoEn }
   penalizaciones { string id PK "= id de la cita" number monto string estado }
 ```
 
@@ -71,16 +73,37 @@ sequenceDiagram
 
 Ni el precio, ni el horario, ni el paciente los decide el navegador: los valida el servidor. Una prueba E2E lanza dos reservas simultáneas del mismo horario y comprueba que **solo una** prospera.
 
-## 4. Roles
+## 4. Ciclo de vida de la cita (máquina de estados en las reglas)
+
+```mermaid
+stateDiagram-v2
+  [*] --> pendiente: agenda paciente o recepción
+  pendiente --> confirmada: recepción / médico
+  pendiente --> cancelada
+  confirmada --> cancelada: paciente, recepción o médico (canceladaPor)
+  confirmada --> realizada: solo el médico, con historia creada en el mismo lote
+  confirmada --> no_asistio: recepción o médico
+  cancelada --> [*]
+  realizada --> [*]
+  no_asistio --> [*]
+```
+
+- Los estados finales no se reabren (cierra el hueco de «resucitar» una cita cancelada).
+- Un médico que cancela queda marcado (`canceladaPor: 'medico'`) y **no** genera penalización al paciente.
+- Solo se crean penalizaciones para citas canceladas por el paciente o con inasistencia, con tope del 50 % del valor, firmadas con `creadaPor` y resueltas una sola vez (`pendiente → pagada | anulada`).
+- Para agendar, la regla comprueba que el médico pertenece a la especialidad cobrada (no se puede pagar la tarifa de otra más barata) y que la especialidad está activa.
+- Las historias clínicas no son legibles por el admin; las correcciones son **adendas** (`historiales/{cita}/adendas/*`) que solo puede crear el médico de la historia y no se editan.
+
+## 5. Roles
 
 | Rol | Puede |
 |---|---|
-| Paciente (correo verificado) | Reservar, ver y cancelar sus citas, ver su historia y sus penalizaciones |
-| Médico | Gestionar su agenda, confirmar y atender sus citas, registrar historias |
-| Recepción | Agendar por pacientes, confirmar/cancelar, aplicar penalizaciones, ver métricas |
-| Admin | Todo lo de recepción + usuarios, roles y especialidades (no puede desactivarse a sí mismo) |
+| Paciente (correo verificado) | Reservar, ver y cancelar sus citas, ver su historia (y adendas) y sus penalizaciones |
+| Médico | Gestionar su agenda, confirmar, atender o cancelar sus citas, registrar historias y adendas |
+| Recepción | Agendar por pacientes, confirmar/cancelar, marcar inasistencias, aplicar penalizaciones, ver métricas |
+| Admin | Todo lo de recepción (menos leer historias clínicas) + usuarios, roles, especialidades y tarifas (no puede desactivarse ni degradarse a sí mismo) |
 
-## 5. Decisiones y compromisos (*trade-offs*)
+## 6. Decisiones y compromisos (*trade-offs*)
 
 | Decisión | Alternativa | Por qué |
 |---|---|---|
@@ -90,8 +113,10 @@ Ni el precio, ni el horario, ni el paciente los decide el navegador: los valida 
 | Horarios como texto `HH:MM` y fecha `YYYY-MM-DD` | `Timestamp` UTC | Más simple para una clínica en una sola zona horaria (Colombia). Ver riesgo R8 en `QA_REPORT.md` |
 | Gráficas hechas con HTML/CSS | Librería de gráficos | Sin dependencias, accesible (los valores están como texto) y ligero |
 | PDF con la impresión del navegador | Librería de PDF | Sin dependencias; hoja de estilos de impresión |
+| Límite de 3 citas vigentes y choque de horario del paciente solo en el cliente | Contadores transaccionales / Cloud Function | Spark no tiene funciones; la reserva por horario sí es inviolable. Ver brecha B1 en `docs/UX_REVIEW.md` |
+| Especialidades se desactivan, no se borran | `delete` permitido | Las citas antiguas las referencian; `tarifaAnterior` deja rastro del cambio de precio |
 
-## 6. Mejora frente a la versión original (N+1)
+## 7. Mejora frente a la versión original (N+1)
 
 Estimación **a partir del código**, no medida:
 
@@ -102,11 +127,12 @@ Estimación **a partir del código**, no medida:
 
 Con 100 citas: de ~300 viajes de red secuenciales a 1.
 
-## 7. Cómo se prueba
+## 8. Cómo se prueba
 
 | Capa | Herramienta | Cantidad |
 |---|---|---|
-| Lógica de negocio (horarios, penalizaciones, métricas) | Vitest | 29 |
-| Reglas de seguridad (incluye 29 adversariales) | Emulador de Firestore + `rules-unit-testing` | 58 |
-| Flujos completos en navegador (incluye móvil, carrera de reservas, XSS, impresión) | Playwright | 1 guion, 13 escenarios |
+| Lógica de negocio y UI pura (dinero, fechas, citas, inactividad, campo de tarifa, horarios, penalizaciones, métricas) | Vitest + Testing Library | 80 |
+| Reglas de seguridad (catálogo, agendar, máquina de estados, penalizaciones, historias/adendas, usuarios; adversariales) | Emulador de Firestore + `rules-unit-testing` | 98 |
+| Flujos completos en navegador (móvil, carrera de reservas, cambio de tarifa en vivo, XSS, impresión, inactividad con reloj simulado) | Playwright | 1 guion, ~35 escenarios |
+| Calidad de las pruebas de reglas | *Mutation testing* manual: 7 reglas rotas a propósito, las 7 detectadas | n/a |
 | Accesibilidad | axe-core (revisión puntual) | 0 violaciones en 6 vistas |

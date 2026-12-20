@@ -8,13 +8,13 @@ Objetivo: convertir el proyecto académico en una pieza de portafolio que muestr
 | Fase | Estado | Pendiente |
 |---|---|---|
 | 0. Base profesional | ✅ Completa | n/a |
-| 1. Seguridad y autenticación | ✅ Completa salvo auditoría | Registro de auditoría y App Check (requieren Cloud Functions / proyecto Firebase real) |
+| 1. Seguridad y autenticación | ✅ Completa; 2.ª ronda de reglas de negocio cerrada (máquina de estados, tarifas, historias, penalizaciones) | Registro de auditoría central y App Check |
 | 2. Modelo de datos y rendimiento | ✅ Completa salvo sincronización de nombres | Cloud Function que mantenga los nombres desnormalizados; medición real de rendimiento |
-| 3. Funcionalidad de negocio | ✅ Núcleo completo (agendar, agenda semanal, penalización, historia + PDF, métricas) | Recordatorios por correo y penalización 100 % automática (Cloud Functions, plan Blaze); vacaciones por rango |
-| 4. Calidad y experiencia | ✅ Completa | Auditoría manual de accesibilidad con lector de pantalla |
-| 5. Despliegue y portafolio | ⏳ Pendiente | Proyecto Firebase real, Hosting, demo pública, enlace en el README |
+| 3. Funcionalidad de negocio | ✅ Completa en plan gratuito (agendar con resumen, agenda semanal, edición de especialidades/tarifas, usuarios, inasistencias, penalizaciones, historia + adendas + PDF, métricas, cancelación por el médico) | Recordatorios por correo y penalización 100 % automática (Cloud Functions, plan Blaze); vacaciones por rango; límites de citas en servidor |
+| 4. Calidad y experiencia | ✅ Completa (rediseño visual, validaciones, estados vacíos/errores, confirmaciones, móvil, 80 unitarias, 98 de reglas, E2E de ~35 escenarios) | Auditoría manual de accesibilidad con lector de pantalla; E2E en CI |
+| 5. Despliegue y portafolio | ✅ Demo en <https://vida-plena-demo.web.app> (Spark, sin tarjeta) | Datos de demostración completos (especialidades, agendas), GIF/capturas actualizadas |
 
-Detalle criterio por criterio en [`QA_REPORT.md`](QA_REPORT.md).
+Detalle criterio por criterio en [`QA_REPORT.md`](QA_REPORT.md). Recorrido por pantalla y rol («¿qué pasa si…?», regla asociada y brechas conocidas) en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md).
 
 ## 1. Diagnóstico
 

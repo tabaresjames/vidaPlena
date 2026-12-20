@@ -4,7 +4,7 @@
 
 Sistema web de **gestión de citas médicas** para una clínica: agendamiento por parte del paciente, agenda de médicos, historia clínica y penalizaciones por cancelación tardía. Nació como proyecto académico y se rediseñó con foco en **seguridad, integridad de datos y calidad de ingeniería**.
 
-> 🚧 Demo pública: _próximamente (Firebase Hosting)_ · Datos 100 % sintéticos.
+> 🌐 **Demo pública: <https://vida-plena-demo.web.app>** (Firebase Hosting, plan gratuito) · Datos 100 % sintéticos.
 
 ## Capturas
 
@@ -37,23 +37,32 @@ Principio: **denegar por defecto**. El cliente nunca es de confianza; las reglas
 - Penalizaciones y historias clínicas no se borran (se anulan / se corrige con un nuevo registro).
 - Usuarios desactivados pierden todos sus privilegios.
 
-**58 pruebas automáticas de reglas** (emulador), 29 de ellas adversariales, lo verifican: `npm run test:rules`. Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
+- Máquina de estados de la cita en el servidor: `pendiente → confirmada → realizada | no_asistio | cancelada`; los estados finales no se reabren.
+- Una cita solo se agenda con el precio de la especialidad **del médico elegido** y con la especialidad activa.
+- Las historias clínicas no las lee ni el admin; se corrigen con **adendas** inmutables, nunca editándolas.
+- Las penalizaciones llevan la firma de quién las crea y resuelve, y no pueden superar el 50 % de la cita.
+- Consentimiento de tratamiento de datos registrado con hora del servidor.
+
+**98 pruebas automáticas de reglas** (emulador, incluidas las adversariales) lo verifican: `npm run test:rules`. Además se hizo *mutation testing* manual (se rompe una regla a propósito y se comprueba que alguna prueba falle). Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
 
 ## Funcionalidades
 
-- Registro de pacientes con **verificación de correo**; 4 roles con permisos distintos.
-- **Agendamiento** por especialidad, médico y horario libre, sin doble reserva.
-- Agenda del médico: horarios por día, **repetición semanal** y bloqueo de días.
-- Atención: el médico registra diagnóstico y receta; el paciente la consulta y la **descarga en PDF**.
-- **Penalización** por cancelación tardía, con advertencia previa al paciente.
+- Registro de pacientes con **verificación de correo**, consentimiento de datos y recuperación de contraseña (sin revelar qué correos existen); 4 roles con permisos distintos.
+- **Agendamiento** por especialidad, médico y día sugerido, con resumen de confirmación, política de cancelación a la vista y sin doble reserva (ni cuando dos personas pulsan a la vez, ni cuando la tarifa cambia mientras se decide).
+- **Especialidades y tarifas** editables: separador de miles automático al escribir, aviso ante tarifas atípicas, detección de duplicados, historial de la tarifa anterior y desactivación en lugar de borrado.
+- **Usuarios**: búsqueda, filtros, cambio de rol con explicación de consecuencias y desactivación con aviso de citas próximas.
+- Agenda del médico: horarios por día de la semana, **repetición semanal**, bloqueo de días/franjas con guarda si ya hay citas.
+- Atención: diagnóstico y receta, **adendas** inmutables y **PDF** de un solo registro; el médico también puede cancelar por imprevisto sin penalizar al paciente.
+- **Inasistencias y penalizaciones** (20 % por cancelación tardía, 50 % por inasistencia) con confirmación, totales y firma de quién resuelve.
 - **Panel de métricas** (ingresos, cancelación, inasistencia, por especialidad y médico).
-- Diseño **responsive** y accesible (0 violaciones automáticas de WCAG 2.1 AA).
+- Cierre de sesión por inactividad (30 min), política de privacidad pública, **Mi perfil** y cambio de contraseña.
+- Diseño **responsive** y accesible (enlace de salto, títulos por página, foco en diálogos, 0 violaciones automáticas de WCAG 2.1 AA).
 
-Más detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+Detalle técnico en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y, pantalla por pantalla y rol por rol («¿qué pasa si…?» y qué regla lo impide), en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md).
 
 ## Regla de negocio
 
-Cancelar con menos de 24 h de antelación genera una penalización del 20 % de la tarifa (lógica pura y probada en [`src/lib/penalizaciones.ts`](src/lib/penalizaciones.ts)). Recepción la evalúa y aplica con un clic.
+Cancelar con menos de 24 h de antelación genera una penalización del 20 % de la tarifa; no presentarse a la cita, del 50 % (lógica pura y probada en [`src/lib/penalizaciones.ts`](src/lib/penalizaciones.ts)). Recepción la evalúa y aplica con confirmación. Las reglas del servidor limitan el monto al 50 % del valor de la cita.
 
 ## Stack
 
@@ -73,19 +82,19 @@ Usuarios demo (clave `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ## Pruebas
 
 ```bash
-npm run test:all    # formato + lint + tipos + unitarias + reglas de seguridad
-npm run test:e2e    # flujo completo en navegador (levanta emuladores, datos y servidor)
+npm run test:all    # formato + lint + tipos + 80 unitarias + 98 de reglas de seguridad
+npm run test:e2e    # flujo completo en navegador, ~35 escenarios (levanta emuladores, datos y servidor)
 ```
 
 ## Usar Firebase real
 
 1. Crea un proyecto en Firebase y activa **Authentication (correo/contraseña)** y **Firestore**.
 2. Copia `.env.example` a `.env.local`, completa los valores y pon `VITE_USE_EMULATORS=false`.
-3. `npx firebase deploy --only firestore:rules,hosting`.
+3. `npm run deploy` (compila y publica reglas, índices y Hosting; **reglas y página deben subirse juntas**).
 
 ## Hoja de ruta
 
-Recordatorios por correo y penalización automática (Cloud Functions) · auditoría de cambios · App Check · vacaciones por rango · multi-clínica · pagos en línea.
+Recordatorios por correo y penalización automática (Cloud Functions) · límite de citas por paciente en el servidor · alta directa de personal · auditoría de cambios · App Check · vacaciones por rango · multi-clínica · pagos en línea. Las brechas conocidas están listadas en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md#brechas-conocidas-no-se-pueden-cerrar-en-el-plan-gratuito-spark-o-requieren-una-decisión-de-negocio).
 
 > ⚠️ Proyecto de portafolio. No usar con datos reales de pacientes sin una revisión legal (Ley 1581 de 2012 y normativa de historia clínica en Colombia).
 
@@ -96,7 +105,7 @@ Recordatorios por correo y penalización automática (Cloud Functions) · audito
 
 **Vida Plena** is a **medical appointment management** web app for a clinic: patient self-booking, doctor schedules, medical records and late-cancellation penalties. It started as a university project and was redesigned around **security, data integrity and engineering quality**.
 
-> 🚧 Live demo: _coming soon (Firebase Hosting)_ · All data is synthetic.
+> 🌐 **Live demo: <https://vida-plena-demo.web.app>** (Firebase Hosting, free tier) · All data is synthetic.
 
 ### The problem
 
@@ -121,23 +130,32 @@ Principle: **deny by default**. The client is never trusted; [`firestore.rules`]
 - Penalties and medical records are never deleted (voided / corrected by a new record).
 - Deactivated users lose all privileges.
 
-**58 automated rules tests** (emulator), 29 of them adversarial, verify this: `npm run test:rules`. Full report in [`QA_REPORT.md`](QA_REPORT.md).
+- Server-side appointment state machine: `pending → confirmed → done | no-show | cancelled`; final states never reopen.
+- An appointment can only be booked at the price of the **chosen doctor's** specialty, and only while that specialty is active.
+- Medical records are unreadable even for the admin; corrections are immutable **addenda**, never edits.
+- Penalties carry who created/resolved them and can never exceed 50 % of the appointment.
+- Data-processing consent is stored with the server's timestamp.
+
+**98 automated rules tests** (emulator, adversarial ones included) verify this: `npm run test:rules`. Manual *mutation testing* was also done (a rule is broken on purpose and at least one test must fail). Full report in [`QA_REPORT.md`](QA_REPORT.md).
 
 ### Features
 
-- Patient sign-up with **email verification**; 4 roles with distinct permissions.
-- **Booking** by specialty, doctor and free slot, with no double booking.
-- Doctor schedule: per-day hours, **weekly repetition** and day blocking.
-- Care: the doctor records diagnosis and prescription; the patient views it and **downloads it as PDF**.
-- **Late-cancellation penalty**, with a warning shown to the patient first.
+- Patient sign-up with **email verification**, data-processing consent and password reset (without revealing which emails exist); 4 roles with distinct permissions.
+- **Booking** by specialty, doctor and suggested day, with a confirmation summary, the cancellation policy up front, and no double booking (not when two people click at once, nor when the fee changes while someone is deciding).
+- Editable **specialties and fees**: automatic thousands separator while typing, warning on unusual fees, duplicate detection, previous fee kept, and deactivation instead of deletion.
+- **Users**: search, filters, role change with a consequences dialog, deactivation warning when upcoming appointments exist.
+- Doctor schedule: per-weekday hours, **weekly repetition**, day/slot removal guarded when appointments exist.
+- Care: diagnosis and prescription, immutable **addenda** and **PDF** of a single record; doctors can also cancel for emergencies without penalizing the patient.
+- **No-shows and penalties** (20 % late cancellation, 50 % no-show) with confirmation, totals and who-resolved signature.
 - **Metrics dashboard** (revenue, cancellation, no-show, by specialty and doctor).
-- **Responsive** and accessible (0 automated WCAG 2.1 AA violations).
+- 30-minute inactivity logout, public privacy policy, **My profile** and password change.
+- **Responsive** and accessible (skip link, per-page titles, dialog focus, 0 automated WCAG 2.1 AA violations).
 
-Technical details in [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) (Spanish).
+Technical details in [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) and, screen by screen and role by role («what if…?» and which rule prevents it), in [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md) (Spanish).
 
 ### Business rule
 
-Cancelling less than 24 h ahead incurs a 20 % penalty on the fee (pure, tested logic in [`src/lib/penalizaciones.ts`](src/lib/penalizaciones.ts)). Front desk reviews and applies it in one click.
+Cancelling less than 24 h ahead incurs a 20 % penalty on the fee; not showing up, 50 % (pure, tested logic in [`src/lib/penalizaciones.ts`](src/lib/penalizaciones.ts)). Front desk reviews and applies it with a confirmation. Server rules cap the amount at 50 % of the appointment value.
 
 ### Stack
 
@@ -157,18 +175,18 @@ Demo users (password `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ### Tests
 
 ```bash
-npm run test:all    # format + lint + types + unit + security rules
-npm run test:e2e    # full browser flow (starts emulators, data and dev server)
+npm run test:all    # format + lint + types + 80 unit + 98 security-rules tests
+npm run test:e2e    # full browser flow, ~35 scenarios (starts emulators, data and dev server)
 ```
 
 ### Use real Firebase
 
 1. Create a Firebase project; enable **Authentication (email/password)** and **Firestore**.
 2. Copy `.env.example` to `.env.local`, fill it in and set `VITE_USE_EMULATORS=false`.
-3. `npx firebase deploy --only firestore:rules,hosting`.
+3. `npm run deploy` (builds and publishes rules, indexes and Hosting; **rules and app must ship together**).
 
 ### Roadmap
 
-Email reminders and automatic penalties (Cloud Functions) · audit log · App Check · date-range time off · multi-clinic · online payments.
+Email reminders and automatic penalties (Cloud Functions) · server-side per-patient appointment limit · direct staff onboarding · audit log · App Check · date-range time off · multi-clinic · online payments. Known gaps are listed in [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md).
 
 > ⚠️ Portfolio project. Do not use with real patient data without legal review.
