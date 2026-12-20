@@ -14,6 +14,8 @@ service cloud.firestore {
     function isStaff() { return active() && role() in ['admin', 'recepcion']; }
     function isDoctor() { return active() && role() == 'medico'; }
     function isPatient() { return active() && role() == 'paciente'; }
+    // Cuenta con correo verificado (el token lo emite Firebase Auth; el cliente no puede falsificarlo).
+    function verified() { return request.auth.token.email_verified == true; }
     function str(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)).data; }
     function slotKey(medicoId, fecha, hora) { return medicoId + '_' + fecha + '_' + hora; }
@@ -65,7 +67,7 @@ service cloud.firestore {
     // ---------- Reservas: id = medico_fecha_hora => imposible reservar dos veces el mismo horario ----------
     match /reservas/{slotId} {
       allow read: if signedIn();
-      allow create: if ((isPatient() && request.resource.data.pacienteId == request.auth.uid) || isStaff())
+      allow create: if ((isPatient() && verified() && request.resource.data.pacienteId == request.auth.uid) || isStaff())
         && slotId == slotKey(request.resource.data.medicoId, request.resource.data.fecha, slotId.split('_')[2])
         && offered(request.resource.data.medicoId, request.resource.data.fecha, slotId.split('_')[2])
         // La reserva debe nacer junto a SU cita (mismo lote) y a nombre del mismo paciente.
@@ -84,7 +86,7 @@ service cloud.firestore {
         || (signedIn() && (resource.data.pacienteId == request.auth.uid || resource.data.medicoId == request.auth.uid));
 
       // El precio, el horario y el médico los valida el servidor, no el cliente.
-      allow create: if (isStaff() || (isPatient() && request.resource.data.pacienteId == request.auth.uid))
+      allow create: if (isStaff() || (isPatient() && verified() && request.resource.data.pacienteId == request.auth.uid))
         && request.resource.data.estado == 'pendiente'
         && userDoc(request.resource.data.pacienteId).rol == 'paciente'
         && userDoc(request.resource.data.medicoId).rol == 'medico'

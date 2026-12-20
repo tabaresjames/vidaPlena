@@ -7,8 +7,13 @@ const val = (v) => Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : t
 const put = (path, data) => fetch(`${FS}/${path}`, {
   method: 'PATCH', headers: H, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, val(v)])) }),
 }).then((r) => { if (!r.ok) throw new Error(`${path}: ${r.status}`); });
-const signUp = async (email) => (await (await fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email, password: 'demo1234', returnSecureToken: true }) })).json()).localId;
+const signUp = async (email, verified = true) => {
+  const uid = (await (await fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'demo1234', returnSecureToken: true }) })).json()).localId;
+  // El emulador permite marcar el correo como verificado con credencial "owner" (en producción lo hace el enlace del correo).
+  if (verified) await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-vida-plena/accounts:update', { method: 'POST', headers: H, body: JSON.stringify({ localId: uid, emailVerified: true }) });
+  return uid;
+};
 
 export const PASSWORD = 'demo1234';
 const demo = [

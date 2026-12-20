@@ -1,5 +1,5 @@
 import {
-  addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, orderBy, type QueryConstraint,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, orderBy, type QueryConstraint,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { slotId, slotsDeVentanas } from './slots';
@@ -25,6 +25,9 @@ export async function agregarVentana(medicoId: string, fecha: string, v: Ventana
   const ventanas = [...(actual?.ventanas ?? []), v];
   await setDoc(doc(db, 'disponibilidad', disponibilidadId(medicoId, fecha)), { medicoId, fecha, ventanas, slots: slotsDeVentanas(ventanas) });
 }
+
+/** Quita un día de la agenda del médico (bloqueo/vacaciones). No afecta citas ya reservadas. */
+export const quitarDia = (medicoId: string, fecha: string) => deleteDoc(doc(db, 'disponibilidad', disponibilidadId(medicoId, fecha)));
 
 export const getReservasMedicoDia = async (medicoId: string, fecha: string) =>
   new Set((await list<{ id: string }>('reservas', where('medicoId', '==', medicoId), where('fecha', '==', fecha))).map((r) => r.id.split('_').pop()!));

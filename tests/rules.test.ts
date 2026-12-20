@@ -34,7 +34,7 @@ beforeEach(async () => {
   });
 });
 
-const as = (uid?: string) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore();
+const as = (uid?: string) => (uid ? env.authenticatedContext(uid, { email_verified: true }) : env.unauthenticatedContext()).firestore();
 
 describe('Autenticación', () => {
   it('anónimo no lee nada', async () => {
@@ -131,6 +131,22 @@ describe('Citas y reservas', () => {
   it('el médico atiende solo sus citas', async () => {
     await assertSucceeds(updateDoc(doc(as('med1'), 'citas/c1'), { estado: 'realizada' }));
     await assertFails(updateDoc(doc(as('med2'), 'citas/c1'), { estado: 'realizada' }));
+  });
+});
+
+describe('Agenda del médico', () => {
+  const dia = { medicoId: 'med1', fecha: '2026-12-28', slots: ['09:00'] };
+  it('el médico crea y quita días de SU agenda, no de otro', async () => {
+    await assertSucceeds(setDoc(doc(as('med1'), 'disponibilidad/med1_2026-12-28'), dia));
+    await assertFails(setDoc(doc(as('med2'), 'disponibilidad/med1_2026-12-29'), { ...dia, fecha: '2026-12-29' }));
+    await assertSucceeds(deleteDoc(doc(as('med1'), 'disponibilidad/med1_2026-12-28')));
+    await assertFails(deleteDoc(doc(as('med2'), 'disponibilidad/med1_2026-12-21')));
+  });
+  it('el id debe corresponder a médico y fecha (no se puede sobrescribir otro día)', async () => {
+    await assertFails(setDoc(doc(as('med1'), 'disponibilidad/med1_2026-12-21'), dia));
+  });
+  it('un paciente no puede escribir disponibilidad', async () => {
+    await assertFails(setDoc(doc(as('pac1'), 'disponibilidad/pac1_2026-12-28'), { ...dia, medicoId: 'pac1' }));
   });
 });
 

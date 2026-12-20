@@ -40,3 +40,9 @@ export const seSolapan = (a: { horaInicio: string; horaFin: string }, b: { horaI
 /** Une varias ventanas en la lista única de horarios ofrecidos (lo que las reglas de Firestore comprueban). */
 export const slotsDeVentanas = (ventanas: { horaInicio: string; horaFin: string }[], duracion = 30): string[] =>
   [...new Set(ventanas.flatMap((v) => generarSlots(v.horaInicio, v.horaFin, duracion)))].sort();
+
+/** Fechas (YYYY-MM-DD) de una repetición semanal: la inicial y las `semanas - 1` siguientes (cada 7 días, hora local). */
+export function fechasSemanales(inicio: string, semanas: number): string[] {
+  const [y, m, d] = inicio.split('-').map(Number);
+  return Array.from({ length: Math.max(1, semanas) }, (_, i) => new Date(y, m - 1, d + 7 * i).toLocaleDateString('en-CA'));
+}

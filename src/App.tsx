@@ -10,6 +10,7 @@ import Disponibilidad from './pages/Disponibilidad';
 import Historial from './pages/Historial';
 import Login from './pages/Login';
 import Penalizaciones from './pages/Penalizaciones';
+import VerifyEmail from './pages/VerifyEmail';
 import type { Rol } from './types';
 
 const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
@@ -23,9 +24,10 @@ const MENU: { to: string; label: string; roles: Rol[]; el: ReactElement }[] = [
 ];
 
 function Shell() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, emailVerified } = useAuth();
   if (loading) return <p role="status" className="center">Cargando…</p>;
   if (!user) return <Login />;
+  if (user.rol === 'paciente' && !emailVerified) return (<><header className="top"><strong>Vida Plena</strong><span className="who" style={{ marginLeft: 'auto' }}><button className="link" onClick={logout}>Salir</button></span></header><VerifyEmail /></>);
   const items = MENU.filter((m) => m.roles.includes(user.rol));
   return (
     <>

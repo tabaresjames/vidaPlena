@@ -10,7 +10,7 @@ beforeAll(async () => {
 });
 afterAll(() => env.cleanup());
 const u = (rol: string, x = {}) => ({ nombre: 'N', apellido: 'A', email: 'x@x.co', rol, activo: true, ...x });
-const as = (uid: string) => env.authenticatedContext(uid).firestore();
+const as = (uid: string) => env.authenticatedContext(uid, { email_verified: true }).firestore();
 
 beforeEach(async () => {
   await env.clearFirestore();
@@ -101,4 +101,18 @@ describe('QA-06 Administración', () => {
     await assertFails(updateDoc(doc(as('admin1'), 'users/admin1'), { activo: false }));
   });
   it('un admin sí puede gestionar a otros', () => assertSucceeds(updateDoc(doc(as('admin1'), 'users/pac2'), { activo: false })));
+});
+
+describe('QA-07 Correo verificado (anti-abuso)', () => {
+  const sinVerificar = (uid: string) => env.authenticatedContext(uid, { email_verified: false }).firestore();
+  const reservarCon = (db: ReturnType<typeof sinVerificar>) => {
+    const b = writeBatch(db);
+    b.set(doc(db, 'citas/nueva'), { pacienteId: 'pac2', medicoId: 'med1', pacienteNombre: 'x', medicoNombre: 'y', especialidadId: 'e1', fecha: '2026-12-21', hora: '09:30', estado: 'pendiente', monto: 100000 });
+    b.set(doc(db, 'reservas/med1_2026-12-21_09:30'), { medicoId: 'med1', pacienteId: 'pac2', fecha: '2026-12-21', citaId: 'nueva' });
+    return b.commit();
+  };
+  it('un paciente SIN correo verificado no puede reservar', () => assertFails(reservarCon(sinVerificar('pac2'))));
+  it('con correo verificado sí puede', () => assertSucceeds(reservarCon(as('pac2'))));
+  it('un paciente sin verificar sí puede leer su propio perfil (para ver la pantalla de verificación)', () =>
+    assertSucceeds(getDoc(doc(sinVerificar('pac2'), 'users/pac2'))));
 });

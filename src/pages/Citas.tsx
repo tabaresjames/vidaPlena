@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Badge, Card, Status, useAsync } from '../components/ui';
 import { atenderCita, cambiarEstadoCita, cancelarCita, crearPenalizacion, getCitas, getPenalizaciones } from '../lib/db';
 import { cop } from '../lib/format';
@@ -14,6 +15,7 @@ export default function Citas() {
   const penalizadas = new Set(pens.data?.map((p) => p.citaId));
   const [msg, setMsg] = useState('');
   const [atendiendo, setAtendiendo] = useState<Cita | null>(null);
+  const [porCancelar, setPorCancelar] = useState<Cita | null>(null);
   const staff = u.rol === 'admin' || u.rol === 'recepcion';
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -35,10 +37,9 @@ export default function Citas() {
               {c.estado === 'pendiente' && (staff || u.rol === 'medico') && <button onClick={() => run(() => cambiarEstadoCita(c.id, 'confirmada'), 'Cita confirmada')}>Confirmar</button>}
               {(c.estado === 'pendiente' || c.estado === 'confirmada') && (u.rol === 'paciente' || staff) && (
                 <button className="danger" onClick={() => {
-                  const h = horasHastaCita(c.fecha, c.hora);
-                  const pen = montoPenalizacion(c.monto, c.fecha, c.hora);
-                  if (u.rol === 'paciente' && pen > 0 && !confirm(`Faltan ${Math.max(0, Math.round(h))} h para la cita. Cancelar con menos de 24 h puede generar una penalización de ${cop(pen)}. ¿Continuar?`)) return;
-                  run(() => cancelarCita(c, u.rol === 'paciente' ? 'paciente' : 'personal'), 'Cita cancelada');
+                  // Al paciente se le advierte antes si cancela con poca antelación; en los demás casos se cancela directo.
+                  if (u.rol === 'paciente' && montoPenalizacion(c.monto, c.fecha, c.hora) > 0) setPorCancelar(c);
+                  else run(() => cancelarCita(c, u.rol === 'paciente' ? 'paciente' : 'personal'), 'Cita cancelada');
                 }}>Cancelar</button>
               )}
               {c.estado === 'confirmada' && u.rol === 'medico' && <button onClick={() => setAtendiendo(c)}>Atender</button>}
@@ -56,6 +57,12 @@ export default function Citas() {
           </tr>))}
         </tbody>
       </table></div>
+      <ConfirmDialog open={!!porCancelar} title="Cancelar con menos de 24 h" danger confirmLabel="Sí, cancelar la cita"
+        onCancel={() => setPorCancelar(null)}
+        onConfirm={() => { const c = porCancelar!; setPorCancelar(null); run(() => cancelarCita(c, 'paciente'), 'Cita cancelada'); }}>
+        {porCancelar && <p>Faltan {Math.max(0, Math.round(horasHastaCita(porCancelar.fecha, porCancelar.hora)))} h para la cita. Cancelar con menos de 24 h de antelación
+          puede generar una penalización de <strong>{cop(montoPenalizacion(porCancelar.monto, porCancelar.fecha, porCancelar.hora))}</strong>. ¿Desea continuar?</p>}
+      </ConfirmDialog>
       {atendiendo && <Atencion cita={atendiendo} onClose={() => setAtendiendo(null)}
         onSave={(d, r) => run(async () => {
           await atenderCita({ citaId: atendiendo.id, pacienteId: atendiendo.pacienteId, medicoId: u.id, diagnostico: d, receta: r });

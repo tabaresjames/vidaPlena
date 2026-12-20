@@ -36,3 +36,12 @@ button.link { background:none; color:inherit; text-decoration:underline; padding
 .bars { list-style:none; margin:0; padding:0; } .bars li { display:grid; grid-template-columns:minmax(90px,170px) 1fr minmax(80px,auto); gap:.6rem; align-items:center; padding:.3rem 0; }
 .bar-track { background:#e7eeec; border-radius:99px; height:.8rem; overflow:hidden; } .bar-fill { display:block; height:100%; background:var(--primary); border-radius:99px; }
 .bar-label { text-transform:capitalize; } .bar-value { font-size:.9rem; text-align:right; }
+.registro header { display:flex; justify-content:space-between; border-bottom:1px solid var(--border); margin-bottom:.6rem; padding-bottom:.4rem; }
+@media print {
+  .top, .demo, .no-print, button { display:none !important; }
+  body { background:#fff; } main { max-width:none; margin:0; padding:0; }
+  .card { border:0; padding:0; } .registro { break-inside:avoid; border-bottom:1px solid #999; padding-bottom:1rem; margin-bottom:1rem; }
+}
+ul.plain { list-style:none; padding:0; } ul.plain li { padding:.3rem 0; border-bottom:1px solid var(--border); }
+.row label { flex:1; min-width:140px; margin:0; } .row label input { margin-top:.25rem; }
+.dialog { border:1px solid var(--border); border-radius:12px; padding:1.2rem; max-width:min(92vw,460px); } .dialog::backdrop { background:rgba(0,0,0,.45); }

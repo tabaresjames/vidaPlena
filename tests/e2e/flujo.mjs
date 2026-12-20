@@ -72,6 +72,13 @@ const reg = async (email) => { // registro de paciente nuevo (verifica que el re
   await p.getByLabel('Nombre').fill('Nuevo'); await p.getByLabel('Apellido').fill('Paciente'); await p.getByLabel('Teléfono').fill('3000000000');
   await p.getByLabel('Correo').fill(email); await p.getByLabel('Contraseña').fill('clave-segura-1');
   await p.getByRole('button', { name: 'Registrarme' }).click();
+  // Sin verificar no se accede a la app: se ve la pantalla de verificación
+  await p.getByRole('heading', { name: 'Verifica tu correo' }).waitFor();
+  // El emulador no envía correos: se toma el enlace de su API y se "abre" (en producción lo hace el paciente desde su correo)
+  const { oobCodes } = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-vida-plena/oobCodes')).json();
+  const code = oobCodes.filter((o) => o.email === email && o.requestType === 'VERIFY_EMAIL').at(-1).oobCode;
+  await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oobCode: code }) });
+  await p.getByRole('button', { name: 'Ya verifiqué mi correo' }).click();
   await p.getByRole('navigation', { name: 'Principal' }).waitFor();
   return p;
 };
@@ -102,10 +109,12 @@ await adm.getByRole('row', { name: /Ana Admin/ }).getByRole('button').waitFor();
 assert.ok(await adm.getByRole('row', { name: /Ana Admin/ }).getByRole('button').isDisabled(), 'el admin no debe poder desactivarse');
 
 // 9) Cancelación tardía (<24 h): el paciente cancela, recepción ve la penalización sugerida (una sola vez) y el paciente la ve
-pac.once('dialog', (d) => d.accept());
 await pac.getByRole('link', { name: 'Citas' }).click();
 const fila = pac.getByRole('row', { name: /Paula Mejía/ });
 await fila.getByRole('button', { name: 'Cancelar' }).click();
+const dlg = pac.getByRole('dialog', { name: /Cancelar con menos de 24 h/ });
+await dlg.getByText(/penalización de/).waitFor();   // advertencia visible antes de confirmar
+await dlg.getByRole('button', { name: 'Sí, cancelar la cita' }).click();
 await pac.getByText('Cita cancelada').waitFor();
 await rec.reload(); await rec.getByRole('button', { name: 'Evaluar penalización' }).waitFor();
 await rec.getByRole('button', { name: 'Evaluar penalización' }).click();
@@ -114,6 +123,32 @@ await rec.getByRole('button', { name: 'Evaluar penalización' }).waitFor({ state
 await pac.getByRole('link', { name: 'Penalizaciones' }).click();
 await pac.getByRole('cell', { name: /16\.000/ }).waitFor();   // 20 % de $80.000
 
+
+// 10) Médico: agenda semanal repetida y bloqueo de un día
+const f10 = new Date(Date.now() + 10 * 864e5).toLocaleDateString('en-CA');
+await med.getByRole('link', { name: 'Disponibilidad' }).click();
+await med.getByLabel('Fecha').fill(f10);
+await med.getByLabel(/Repetir cada semana/).fill('2');
+await med.getByRole('button', { name: 'Añadir' }).click();
+await med.getByText('Se añadió disponibilidad en 2 día(s)').waitFor();
+await med.getByRole('button', { name: `Quitar el día ${f10}` }).click();
+await med.getByRole('button', { name: `Quitar el día ${f10}` }).waitFor({ state: 'detached' });
+assert.equal(await med.getByRole('button', { name: /Quitar el día/ }).count() >= 1, true, 'queda la segunda semana');
+
+// 11) Dashboard (recepción): KPIs coherentes con los datos
+await rec.reload();
+await rec.getByRole('link', { name: 'Métricas' }).click();
+await rec.getByRole('heading', { name: 'Panel de métricas' }).waitFor();
+await rec.getByText('Tasa de cancelación').waitFor();
+assert.equal(await pac.getByRole('link', { name: 'Métricas' }).count(), 0, 'el paciente no ve métricas');
+
+// 12) Impresión/PDF de la historia clínica: en modo impresión se oculta la navegación
+await pac.getByRole('link', { name: 'Historia clínica' }).click();
+await pac.getByRole('button', { name: 'Descargar PDF' }).waitFor();
+await pac.emulateMedia({ media: 'print' });
+assert.equal(await pac.locator('header.top').isVisible(), false, 'la barra de navegación no debe imprimirse');
+assert.equal(await pac.getByRole('button', { name: 'Descargar PDF' }).isVisible(), false);
+await pac.emulateMedia({ media: 'screen' });
 
 console.log('E2E OK');
 await browser.close();
