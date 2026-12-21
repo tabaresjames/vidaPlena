@@ -16,3 +16,14 @@ Desktop.ini
 *service-account*.json
 *firebase-adminsdk*.json
 *-private-key*.json
+
+# Firebase / build
+*-debug.log
+.firebase/
+dist/
+coverage/
+.env.local
+!.env.emulator
+
+# Caché de TypeScript (se regenera en cada compilación)
+*.tsbuildinfo

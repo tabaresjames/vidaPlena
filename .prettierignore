@@ -1,0 +1,8 @@
+dist
+legacy
+node_modules
+coverage
+docs
+*.md
+package-lock.json
+firestore.rules
