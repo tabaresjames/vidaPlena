@@ -102,8 +102,10 @@ await put(`reservas/${ids.medicopedia}_${fT}_${hT}`, {
   citaId: 'tarde',
 });
 // Dos citas confirmadas de hoy cuya hora ya pasó: una para atender (médico) y otra para marcar inasistencia (recepción).
+// Si "hace N horas" cae en el día anterior (p. ej. a las 01:00), se usa el inicio de hoy: la cita sigue siendo de hoy y ya pasó.
 const pasada = (horasAtras) => {
-  const x = new Date(Date.now() - horasAtras * 36e5);
+  const inicioHoy = new Date().setHours(0, 0, 0, 0);
+  const x = new Date(Math.max(Date.now() - horasAtras * 36e5, inicioHoy));
   return [
     x.toLocaleDateString('en-CA'),
     `${String(x.getHours()).padStart(2, '0')}:${x.getMinutes() < 30 ? '00' : '30'}`,
