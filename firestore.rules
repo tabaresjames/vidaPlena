@@ -12,6 +12,11 @@ service cloud.firestore {
     function active() { return hasProfile() && me().activo == true; }
     function isAdmin() { return active() && role() == 'admin'; }
     function isStaff() { return active() && role() in ['admin', 'recepcion']; }
+    // Cuentas de demostración públicas: la clave de los botones «Entrar como…» la conoce cualquiera (y la apiKey de Firebase
+    // es pública), así que esas cuentas llevan `demo: true` en su perfil y NO ejercen poder de administración sobre otras
+    // cuentas, aunque su rol sea admin. Solo un administrador real (no demo) puede poner o quitar la marca.
+    function isDemo() { return hasProfile() && me().get('demo', false) == true; }
+    function adminReal() { return isAdmin() && !isDemo(); }
     function isDoctor() { return active() && role() == 'medico'; }
     function isPatient() { return active() && role() == 'paciente'; }
     // Cuenta con correo verificado (el token lo emite Firebase Auth; el cliente no puede falsificarlo).
@@ -48,19 +53,24 @@ service cloud.firestore {
         && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
         && phoneOk(request.resource.data)
         && request.resource.data.consentimientoEn == request.time;
-      allow create: if isAdmin();
-      // Datos de contacto propios (no rol/activo).
-      allow update: if signedIn() && request.auth.uid == uid
+      allow create: if adminReal();
+      // Datos de contacto propios (no rol/activo/demo). Las cuentas de demostración, que son públicas, no cambian su identidad:
+      // sería un grafiti visible para todos los visitantes.
+      allow update: if signedIn() && request.auth.uid == uid && !isDemo()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre','apellido','telefono'])
         && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
         && phoneOk(request.resource.data);
-      // Solo admin gestiona roles/estado, y NO puede degradarse ni desactivarse a sí mismo (evita auto-bloqueo).
-      allow update: if isAdmin()
+      // Solo un admin real gestiona roles/estado/marca demo, y NO puede degradarse, desactivarse ni marcarse demo a sí mismo
+      // (evita auto-bloqueo: una cuenta demo ya no podría desmarcarse).
+      allow update: if adminReal()
         && request.resource.data.rol in ['paciente','medico','recepcion','admin']
         && request.resource.data.activo is bool
-        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','especialidadId','creadoEn','consentimientoEn'])
+        && request.resource.data.keys().hasOnly(['nombre','apellido','email','telefono','rol','activo','especialidadId','creadoEn','consentimientoEn','demo'])
+        && (!('demo' in request.resource.data) || request.resource.data.demo is bool)
         && str(request.resource.data.nombre, 80) && str(request.resource.data.apellido, 80)
-        && (request.auth.uid != uid || (request.resource.data.rol == 'admin' && request.resource.data.activo == true));
+        && (request.auth.uid != uid
+            || (request.resource.data.rol == 'admin' && request.resource.data.activo == true
+                && request.resource.data.get('demo', false) == resource.data.get('demo', false)));
       allow delete: if false;
     }
 
@@ -68,17 +78,21 @@ service cloud.firestore {
     match /especialidades/{id} {
       allow read: if signedIn();
       // Rango de tarifa y campos conocidos validados en el servidor. No se borran: se desactivan (activa = false).
-      allow create, update: if isAdmin() && validEsp(request.resource.data);
+      // Una cuenta demo edita nombres y tarifas (es lo que se quiere mostrar) pero no activa ni desactiva especialidades.
+      allow create: if isAdmin() && validEsp(request.resource.data)
+        && (!isDemo() || request.resource.data.get('activa', true) == true);
+      allow update: if isAdmin() && validEsp(request.resource.data)
+        && (!isDemo() || request.resource.data.get('activa', true) == resource.data.get('activa', true));
       allow delete: if false;
     }
 
     // Disponibilidad: un documento por médico y día (id = medico_fecha) con la lista de horarios ofrecidos.
     match /disponibilidad/{id} {
       allow read: if signedIn();
-      allow create, update: if (isAdmin() || (isDoctor() && request.resource.data.medicoId == request.auth.uid))
+      allow create, update: if (adminReal() || (isDoctor() && request.resource.data.medicoId == request.auth.uid))
         && id == request.resource.data.medicoId + '_' + request.resource.data.fecha
         && request.resource.data.slots is list && request.resource.data.slots.size() <= 48;
-      allow delete: if isAdmin() || (isDoctor() && resource.data.medicoId == request.auth.uid);
+      allow delete: if adminReal() || (isDoctor() && resource.data.medicoId == request.auth.uid);
     }
 
     // ---------- Reservas: id = medico_fecha_hora => imposible reservar dos veces el mismo horario ----------
