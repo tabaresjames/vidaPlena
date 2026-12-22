@@ -1,6 +1,6 @@
 # Informe QA: Vida Plena
 
-Revisión de lo implementado (fases 0 a 4 del [plan](PLAN_DE_MEJORAS.md)) contra criterios de aceptación definidos de antemano. Incluye una **segunda ronda** (sección 3b) centrada en reglas de negocio, experiencia de usuario y cada rol; el recorrido pantalla por pantalla está en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md).
+Revisión de lo implementado (fases 0 a 4 del [plan](PLAN_DE_MEJORAS.md)) contra criterios de aceptación definidos de antemano. Incluye una **segunda ronda** (sección 3b) centrada en reglas de negocio, experiencia de usuario y cada rol, y una **tercera ronda** (sección 3c) que audita la demo pública con botones de acceso rápido; el recorrido pantalla por pantalla está en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md).
 Método: pruebas adversariales (intentar vulnerar el sistema) escritas **antes** de corregir, ejecución en navegador real contra emuladores de Firebase, auditoría de dependencias, verificación de CSP con el build de producción y revisión automática de accesibilidad.
 
 ## 1. Resultado ejecutivo
@@ -8,16 +8,16 @@ Método: pruebas adversariales (intentar vulnerar el sistema) escritas **antes**
 | Indicador | Resultado |
 |---|---|
 | Formato (Prettier) | ✅ |
-| Pruebas unitarias (lógica de negocio y componentes) | 80 / 80 ✅ |
-| Pruebas de reglas de seguridad (emulador) | 98 / 98 ✅ (incluye la suite adversarial y 36 de reglas de negocio) |
-| Pruebas de mutación de reglas (manual) | 7 / 7 mutaciones detectadas ✅ |
-| Prueba E2E en navegador (~35 escenarios, incluye móvil e inactividad) | ✅ (`npm run test:e2e`) |
+| Pruebas unitarias (lógica de negocio y componentes) | 92 / 92 ✅ |
+| Pruebas de reglas de seguridad (emulador) | 118 / 118 ✅ (incluye la suite adversarial, 36 de reglas de negocio y 20 de la demo pública) |
+| Pruebas de mutación de reglas (manual) | 18 / 18 mutaciones detectadas ✅ (7 de la primera ronda y 11 de la tercera) |
+| Prueba E2E en navegador (30 escenarios, incluye móvil, inactividad y la demo pública) | ✅ (`npm run test:e2e`), también con la hora local simulada en 00:xx, 02:xx, 12:xx, 21:xx y 23:xx |
 | Lint + TypeScript estricto + build | ✅ |
 | `npm audit` (dependencias de producción) | 0 vulnerabilidades ✅ |
-| Accesibilidad automática (axe-core, WCAG 2.1 AA) | 0 violaciones en 6 vistas ✅ |
+| Accesibilidad automática (axe-core, WCAG 2.1 A/AA) | 0 violaciones en 28 vistas ✅ (todas las pantallas por rol, diálogos, errores de validación y móvil) |
 | CSP con el build de producción | 0 violaciones ✅ |
 
-**La revisión encontró 11 brechas reales en las reglas de seguridad de la primera versión** (se demostraron con 17 pruebas que fallaban, y quedaron corregidas), más 8 defectos de interfaz, dependencias y configuración (sección 3). **La segunda ronda encontró otras 12 brechas de reglas de negocio** (sección 3b), todas cerradas con pruebas, además de decenas de mejoras de interfaz.
+**La revisión encontró 11 brechas reales en las reglas de seguridad de la primera versión** (se demostraron con 17 pruebas que fallaban, y quedaron corregidas), más 8 defectos de interfaz, dependencias y configuración (sección 3). **La segunda ronda encontró otras 12 brechas de reglas de negocio** (sección 3b), todas cerradas con pruebas, además de decenas de mejoras de interfaz. **La tercera ronda** (sección 3c) encontró 9 hallazgos más, uno de ellos de severidad alta en la demo pública, ya corregidos.
 Hay criterios que **no se cumplen todavía** (sección 2) y riesgos abiertos (sección 4).
 
 ## 2. Criterios de aceptación por fase
@@ -73,7 +73,7 @@ Leyenda: ✅ cumple · 🟡 parcial · ❌ no implementado
 | Criterio | Estado | Evidencia / nota |
 |---|---|---|
 | Componentes, sin `alert`/`prompt`/`confirm` | ✅ | Mensajes en pantalla y diálogo accesible (`<dialog>`) |
-| Accesibilidad AA | 🟡 | axe-core: 0 violaciones en 6 vistas (revisión previa a la segunda ronda; conviene repetirla). Enlace de salto, títulos por página, foco en diálogos. Sin auditoría manual ni prueba con lector de pantalla |
+| Accesibilidad AA | 🟡 | axe-core: 0 violaciones en 28 vistas (repetida en la tercera ronda con la interfaz actual: encontró 3 violaciones nuevas, ya corregidas). Enlace de salto, títulos por página, foco en diálogos. Sin auditoría manual ni prueba con lector de pantalla |
 | Responsive | ✅ | Verificado a 390 px (sin desbordamiento; tablas como tarjetas) y comprobado en la E2E |
 | Pruebas unitarias + E2E + CI | 🟡 | CI en GitHub Actions (formato, lint, tipos, unitarias, reglas y build). La E2E aún no corre en CI |
 
@@ -132,6 +132,26 @@ Método: para cada pantalla y rol se preguntó «¿qué pasa si…?» y se decid
 
 **Experiencia de usuario** (detalle en [`docs/UX_REVIEW.md`](docs/UX_REVIEW.md)): tarifa con separador de miles al escribir y edición de especialidades (el caso que motivó la revisión); diálogos de confirmación con consecuencias antes de acciones irreversibles; la tarifa se vuelve a leer antes de cobrar (si cambió, se avisa); estados vacíos, carga y error en todas las listas; filtros y búsqueda sin tildes; validación en línea; foco y teclado en diálogos; cierre de sesión por inactividad; política de privacidad pública; diseño móvil revisado con capturas.
 
+## 3c. Tercera ronda: auditoría de la demo pública
+
+Método: se revisó como QA independiente lo implementado para la demo con botones «Entrar como…» (PR #3), con la hipótesis de que **cada afirmación de seguridad es falsa hasta demostrar lo contrario**: repositorio e historial en busca de secretos, paquete de producción compilado con y sin variables de demo, ataques directos a la API de Firestore con las claves públicas, mutación de cada regla nueva, accesibilidad con axe en todas las pantallas y la E2E con distintas horas del día simuladas.
+
+| # | Sev. | Hallazgo | Corrección |
+| --- | --- | --- | --- |
+| 34 | **Alta** | Los límites de la cuenta de administrador demo eran **solo de interfaz**. Con la clave pública (que va en el JavaScript) y la `apiKey`, cualquiera podía llamar a Firestore sin pasar por la web y **desactivar al administrador real** (dejar al dueño fuera), promover cuentas, desactivar especialidades o borrar agendas. Se demostró con 20 pruebas, de las que **11 fallan** con las reglas originales (8 reproducen ataques que funcionaban; las otras 3 prueban la marca nueva) | Campo `demo: true` en `users/{uid}`, que solo un administrador real escribe (casilla «Demo» en Administración → Usuarios); las reglas definen `isDemo()` y `adminReal()` y se las exigen al administrador en `users`, `disponibilidad` y `especialidades.activa`. Nadie puede asignarse `demo` al registrarse ni cambiarlo en su propio perfil. 118 / 118 pruebas de reglas y 11 / 11 mutaciones detectadas |
+| 35 | Media | Si el inicio de sesión demo era correcto pero el perfil estaba bloqueado o inactivo, los botones **quedaban deshabilitados para siempre** (el estado «ocupado» no se reiniciaba) | `finally` en `entrarDemo`; prueba de regresión que falla si se quita (verificado por mutación) |
+| 36 | Media | Los datos de quienes se registran en la demo (nombre, correo, teléfono, citas) los puede ver cualquiera que entre con la cuenta demo de recepción o administración | Aviso en el registro («usa un nombre ficticio») y en la política de privacidad. Riesgo residual **R14** |
+| 37 | Baja | El paquete de producción llevaba literales del emulador (`demo1234`, `@demo.co`) aunque no hubiera cuentas demo | Los valores salen de `.env.emulator`; el código no trae credenciales. Verificado compilando con y sin variables |
+| 38 | Baja | `tsconfig.tsbuildinfo` (archivo generado) estaba versionado y bloqueaba `git pull` en otras máquinas | Sacado del repositorio (`.gitignore` ya lo cubría). *Error mío: lo había dejado versionado en un commit anterior y lo detecté en esta auditoría* |
+| 39 | Baja | Tres violaciones de accesibilidad que la revisión anterior (6 vistas, interfaz antigua) no podía ver: el nombre accesible del botón de día no contenía su texto visible, el de «Quitar día» tampoco, y la lista de errores de especialidades tenía `role="alert"` sobre el `<ul>` (los `<li>` perdían su semántica) | Corregidas; axe en 28 vistas: 0 |
+| 40 | Baja | La E2E dependía de la hora del día: entre las 00:00 y las 00:35 fallaba el paso «franja que ya terminó hoy». Es el segundo fallo de este tipo (el primero estaba en los datos de prueba y se corrigió en el PR #2) | Paso condicionado a la hora; se repite la E2E completa simulando 5 horas locales distintas |
+| 41 | Baja | Cualquier visitante podía **cambiar el nombre y el teléfono** de una cuenta demo compartida (el nombre sale en la barra superior, en las listas y en las citas nuevas de todos los demás visitantes): un grafiti visible para quien evalúe el proyecto | La regla de edición del propio perfil exige `!isDemo()`; «Mi perfil» muestra los datos de las cuentas demo en solo lectura. 2 pruebas de reglas (mutación detectada) y 2 unitarias (mutación detectada) |
+| 42 | Media | **Una cuenta demo compartida se puede inutilizar desde fuera de Firestore**: con la clave pública, cualquiera puede **cambiar la contraseña o borrar la cuenta** con la API de Firebase Auth (se comprobó en el emulador: 200 en ambos casos; en producción, la API es la misma). Los límites de contraseña de la pantalla son solo cortesía. **Las reglas de Firestore no gobiernan Firebase Auth** y en el plan gratuito no hay funciones que lo bloqueen | No tiene corrección posible en Spark. **Detección**: `npm run verificar:demo` falla con un mensaje que explica la causa. **Recuperación documentada** en la guía (sección 8.3): restablecer la clave, o volver a registrar la cuenta y repetir roles y marca. Riesgo residual **R17** |
+
+**Afirmaciones que no se sostuvieron.** Dos afirmaciones mías anteriores eran inexactas y se corrigen aquí: (1) que lo peor que podía hacer un visitante con conocimientos técnicos «es lo que haría cualquier administrador» (no es cierto: podía dejar fuera al dueño, hallazgo 34); (2) que «la demo no tiene datos reales» (los tiene si alguien se registra con los suyos, y los ve el personal demo, hallazgo 36).
+
+**Herramientas nuevas.** `npm run verificar:demo` ([`scripts/verificar-demo.mjs`](scripts/verificar-demo.mjs)) comprueba contra Firebase real, sin modificar datos, que las cuentas demo existen, están verificadas, con el rol y la marca correctos, que el administrador demo recibe `403` donde debe, y que el médico y el paciente están en condiciones de usarse. También corre dentro de la E2E. Se probó rompiendo las reglas a propósito: falla en ambos controles. Guía de operación: [`docs/GUIA_PUESTA_EN_MARCHA.md`](docs/GUIA_PUESTA_EN_MARCHA.md).
+
 ## 4. Riesgos y brechas abiertas
 
 | # | Sev. | Riesgo | Recomendación |
@@ -148,13 +168,18 @@ Método: para cada pantalla y rol se preguntó «¿qué pasa si…?» y se decid
 | R10 | Info | 8 vulnerabilidades en dependencias **de desarrollo** (`firebase-tools`); no se publican con la app | Actualizar cuando `firebase-tools` y `rules-unit-testing` soporten Firebase 13 |
 | R12 | Baja | Quitar días o franjas con citas reservadas, «atender solo desde el día de la cita» y «no asistió solo tras la hora» se controlan en la interfaz, no en reglas | Comparar contra `request.time` con zona horaria de la clínica (ver R8) |
 | R13 | Info | Alta de personal: se registra como paciente y el admin le cambia el rol (no hay alta directa) | Segunda instancia de Firebase Auth en el cliente o Cloud Function |
+| R14 | Media | **Datos de quienes se registran en la demo pública, visibles para las cuentas demo de recepción y administración**, cuyas claves son públicas (y esas cuentas pueden cancelar sus citas o registrar penalizaciones). Las reglas no separan datos «reales» de «de demostración» sin marcar cada documento | Aviso en registro y privacidad (aplicado). Mejora futura: marcar con `demo` los usuarios y citas de demostración y limitar la lectura del personal demo a ellos (cambia consultas en varias pantallas) |
+| R15 | Baja | Estado compartido de la demo: el paciente demo tiene tope de 3 citas vigentes (solo en la interfaz), los horarios se consumen y la agenda del médico demo caduca (máximo 12 semanas). Además, el **texto libre** (diagnósticos y adendas, nombres y tarifas de especialidades, datos de las citas) puede ensuciarse o vandalizarse; las historias clínicas son inmutables, así que se limpian desde la consola de Firebase | Mantenimiento semanal con `npm run verificar:demo`, que avisa de ambos casos. Mejora futura: botón «reiniciar demo» |
+| R16 | Baja | El formulario «¿Olvidaste tu contraseña?» puede enviar correos de restablecimiento al Gmail exclusivo de la demo (molestia, no vulnerabilidad). Con las claves públicas también se puede gastar la cuota diaria gratuita (servicio detenido hasta el día siguiente; sin cobros por ser plan Spark) | Gmail exclusivo; ver R3 (App Check) |
+| R17 | Media | **Disponibilidad de la demo**: quien tenga la clave pública puede cambiar la contraseña o borrar una cuenta demo con la API de Firebase Auth (hallazgo 42), dejando fuera a los demás visitantes hasta que el dueño la restablezca. No afecta a datos ni a otras cuentas | Detección con `npm run verificar:demo`; recuperación en 5 minutos (guía, sección 8.3). Solución de fondo: funciones de bloqueo (Identity Platform, plan Blaze) o cuentas efímeras por visitante (autenticación anónima con datos de ejemplo) |
 | R11 | Info | Datos de salud: aunque la demo es sintética, usarla con pacientes reales exige revisión legal (Ley 1581 de 2012 y normativa de historia clínica) | Revisión jurídica antes de cualquier uso real |
 
 ## 5. Cómo reproducir esta revisión
 
 ```bash
-npm run test:all    # formato + lint + tipos + unitarias + pruebas de reglas
-npm run test:e2e    # E2E: levanta emuladores, datos y servidor, y corre el navegador
+npm run test:all        # formato + lint + tipos + unitarias + pruebas de reglas
+npm run test:e2e        # E2E: levanta emuladores, datos y servidor, y corre el navegador
+npm run verificar:demo  # contra Firebase real: cuentas demo, reglas desplegadas y agenda (lee .env.local)
 
 # Para verlo a mano:
 npm run demo                           # emuladores (terminal 1)

@@ -10,7 +10,7 @@ flowchart LR
   SPA -->|login, verificación de correo| AUTH[Firebase Auth]
   SPA -->|lecturas y escrituras| FS[(Firestore)]
   RULES{{firestore.rules<br/>rol · propiedad · precio · horario · estados}} -.protege.-> FS
-  TESTS[98 pruebas de reglas<br/>emulador] -.verifican.-> RULES
+  TESTS[118 pruebas de reglas<br/>emulador] -.verifican.-> RULES
   CI[GitHub Actions<br/>lint · tipos · unitarias · reglas · E2E · build] -.ejecuta.-> TESTS
 ```
 
@@ -27,7 +27,7 @@ erDiagram
   citas ||--|| reservas : "bloquea el horario"
   citas ||--o| historiales : "una por cita"
   citas ||--o| penalizaciones : "una por cita"
-  users { string id PK "uid de Auth" string rol "paciente|medico|recepcion|admin" bool activo string especialidadId }
+  users { string id PK "uid de Auth" string rol "paciente|medico|recepcion|admin" bool activo string especialidadId bool demo "solo la escribe un admin real" }
   especialidades { string id PK string nombre number tarifaBase bool activa number tarifaAnterior }
   disponibilidad { string id PK "medicoId_fecha" list ventanas list slots }
   reservas { string id PK "medicoId_fecha_hora" string citaId string pacienteId }
@@ -131,8 +131,8 @@ Con 100 citas: de ~300 viajes de red secuenciales a 1.
 
 | Capa | Herramienta | Cantidad |
 |---|---|---|
-| Lógica de negocio y UI pura (dinero, fechas, citas, inactividad, campo de tarifa, horarios, penalizaciones, métricas) | Vitest + Testing Library | 80 |
-| Reglas de seguridad (catálogo, agendar, máquina de estados, penalizaciones, historias/adendas, usuarios; adversariales) | Emulador de Firestore + `rules-unit-testing` | 98 |
-| Flujos completos en navegador (móvil, carrera de reservas, cambio de tarifa en vivo, XSS, impresión, inactividad con reloj simulado) | Playwright | 1 guion, ~35 escenarios |
-| Calidad de las pruebas de reglas | *Mutation testing* manual: 7 reglas rotas a propósito, las 7 detectadas | n/a |
-| Accesibilidad | axe-core (revisión puntual) | 0 violaciones en 6 vistas |
+| Lógica de negocio y UI pura (dinero, fechas, citas, inactividad, campo de tarifa, horarios, penalizaciones, métricas) | Vitest + Testing Library | 92 |
+| Reglas de seguridad (catálogo, agendar, máquina de estados, penalizaciones, historias/adendas, usuarios; adversariales) | Emulador de Firestore + `rules-unit-testing` | 118 |
+| Flujos completos en navegador (móvil, carrera de reservas, cambio de tarifa en vivo, XSS, impresión, inactividad con reloj simulado) | Playwright | 1 guion, 30 escenarios (también con la hora local simulada) |
+| Calidad de las pruebas de reglas | *Mutation testing* manual: 18 reglas rotas a propósito, las 18 detectadas | n/a |
+| Accesibilidad | axe-core (revisión puntual) | 0 violaciones en 28 vistas |
