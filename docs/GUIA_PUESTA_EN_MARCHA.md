@@ -489,10 +489,10 @@ git checkout HEAD -- firestore.rules
 | Verificador: `INVALID_LOGIN_CREDENTIALS` / `INVALID_PASSWORD` | La clave no coincide, o Vite la recortó por llevar `#` o `$` | Usa solo letras y números, igual en las 4 cuentas y en `.env.local` |
 | Verificador: `no pudo iniciar sesión` en una sola cuenta, con `.env.local` correcto | Alguien cambió su clave o la borró con la API de Firebase Auth | Sección [8.3](#83-si-alguien-daña-una-cuenta-demo) |
 | Verificador: «el correo NO está verificado» | No abriste el enlace del correo | Revisa Spam; en la web, **Reenviar correo** |
-| Verificador: «NO está marcado como demo» | Falta la casilla Demo | Paso 4.4 |
+| Verificador: «NO está marcado como demo» o «sin la marca Demo» | Falta la casilla Demo | Paso 4.4 |
 | Verificador: «el administrador demo SÍ pudo escribir / borrar» | En Firebase siguen las reglas viejas | `npm run deploy:rules` y repite el verificador |
 | Verificador: «tiene el rol … y debería ser …» | Falta cambiar el rol | Paso 4.4 |
-| Verificador: «sin especialidad» o «sin horarios» | Falta asignar la especialidad o publicar la agenda | Pasos 4.4 y 4.5 |
+| Verificador: «el médico demo no tiene especialidad» o «no tiene horarios» | Falta asignar la especialidad o publicar la agenda | Pasos 4.4 y 4.5 |
 | Verificador: `VITE_USE_EMULATORS=true` | `.env.local` apunta a emuladores | Cámbialo a `false` y compila de nuevo |
 | Los botones no aparecen en la web | Las variables no estaban al compilar | Revisa los nombres exactos en `.env.local`, ejecuta `npm run deploy` y Ctrl+F5 |
 | Al pulsar un botón: «Correo o contraseña incorrectos» | Cuenta o clave | `npm run verificar:demo` dice cuál |
