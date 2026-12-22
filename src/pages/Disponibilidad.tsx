@@ -241,7 +241,7 @@ export default function Disponibilidad() {
                   className="danger-outline"
                   disabled={busy}
                   onClick={() => void pedirQuitarDia(d.fecha)}
-                  aria-label={`Quitar el día ${d.fecha}`}
+                  aria-label={`Quitar día ${d.fecha}`}
                 >
                   Quitar día
                 </button>

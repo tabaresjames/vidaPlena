@@ -11,10 +11,16 @@ const run = (cmd, args, opts = {}) =>
   );
 
 await run('node', ['scripts/seed.mjs']);
-const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], {
-  env: { ...process.env, VITE_USE_EMULATORS: 'true' },
-  stdio: 'ignore',
-});
+// Las cuentas de los botones «Entrar como…» deben estar bien configuradas (y el admin demo, bloqueado por las reglas).
+await run('node', ['scripts/verificar-demo.mjs', '--emulador']);
+const vite = spawn(
+  process.execPath,
+  ['node_modules/vite/bin/vite.js', '--mode', 'emulator', '--port', String(PORT), '--strictPort'],
+  {
+    env: { ...process.env, VITE_USE_EMULATORS: 'true' },
+    stdio: 'ignore',
+  },
+);
 try {
   for (let i = 0; i < 60; i++) {
     if (

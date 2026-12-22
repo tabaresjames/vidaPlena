@@ -4,7 +4,7 @@
 
 Sistema web de **gestión de citas médicas** para una clínica: agendamiento por parte del paciente, agenda de médicos, historia clínica y penalizaciones por cancelación tardía. Nació como proyecto académico y se rediseñó con foco en **seguridad, integridad de datos y calidad de ingeniería**.
 
-> 🌐 **Demo pública: <https://vida-plena-demo.web.app>** (Firebase Hosting, plan gratuito) · Datos 100 % sintéticos.
+> 🌐 **Demo pública: <https://vida-plena-demo.web.app>** (Firebase Hosting, plan gratuito) · Datos 100 % sintéticos. En el login, «¿Solo quieres explorar?» permite entrar como paciente, médico, recepción o administrador sin registrarse ([`docs/DEMO.md`](docs/DEMO.md)).
 
 ## Capturas
 
@@ -44,8 +44,9 @@ Principio: **denegar por defecto**. El cliente nunca es de confianza; las reglas
 - Las historias clínicas no las lee ni el admin; se corrigen con **adendas** inmutables, nunca editándolas.
 - Las penalizaciones llevan la firma de quién las crea y resuelve, y no pueden superar el 50 % de la cita.
 - Consentimiento de tratamiento de datos registrado con hora del servidor.
+- Las cuentas de la demo pública (cuya clave es pública por diseño) llevan una marca `demo` que **las reglas** hacen cumplir: el administrador demo no puede cambiar roles, desactivar cuentas ni tocar agendas, aunque hable con la API sin pasar por la web ([`docs/DEMO.md`](docs/DEMO.md)).
 
-**98 pruebas automáticas de reglas** (emulador, incluidas las adversariales) lo verifican: `npm run test:rules`. Además se hizo *mutation testing* manual (se rompe una regla a propósito y se comprueba que alguna prueba falle). Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
+**118 pruebas automáticas de reglas** (emulador, incluidas las adversariales) lo verifican: `npm run test:rules`. Además se hizo *mutation testing* manual (se rompe una regla a propósito y se comprueba que alguna prueba falle). Informe completo en [`QA_REPORT.md`](QA_REPORT.md).
 
 ## Funcionalidades
 
@@ -84,8 +85,9 @@ Usuarios demo (clave `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ## Pruebas
 
 ```bash
-npm run test:all    # formato + lint + tipos + 80 unitarias + 98 de reglas de seguridad
-npm run test:e2e    # flujo completo en navegador, ~35 escenarios (levanta emuladores, datos y servidor)
+npm run test:all    # formato + lint + tipos + 92 unitarias + 118 de reglas de seguridad
+npm run test:e2e    # flujo completo en navegador, 30 escenarios (levanta emuladores, datos y servidor)
+npm run verificar:demo   # contra Firebase real: cuentas demo, reglas publicadas y agenda (lee .env.local)
 ```
 
 ## Usar Firebase real
@@ -107,7 +109,7 @@ Recordatorios por correo y penalización automática (Cloud Functions) · límit
 
 **Vida Plena** is a **medical appointment management** web app for a clinic: patient self-booking, doctor schedules, medical records and late-cancellation penalties. It started as a university project and was redesigned around **security, data integrity and engineering quality**.
 
-> 🌐 **Live demo: <https://vida-plena-demo.web.app>** (Firebase Hosting, free tier) · All data is synthetic.
+> 🌐 **Live demo: <https://vida-plena-demo.web.app>** (Firebase Hosting, free tier) · All data is synthetic. The login page has one-click «Enter as patient / doctor / front desk / admin» buttons ([`docs/DEMO.md`](docs/DEMO.md), Spanish).
 
 ### The problem
 
@@ -137,8 +139,9 @@ Principle: **deny by default**. The client is never trusted; [`firestore.rules`]
 - Medical records are unreadable even for the admin; corrections are immutable **addenda**, never edits.
 - Penalties carry who created/resolved them and can never exceed 50 % of the appointment.
 - Data-processing consent is stored with the server's timestamp.
+- The public demo accounts (whose password is public by design) carry a `demo` flag that the **rules** enforce: the demo admin cannot change roles, deactivate accounts or touch schedules, even when calling the API directly ([`docs/DEMO.md`](docs/DEMO.md), Spanish).
 
-**98 automated rules tests** (emulator, adversarial ones included) verify this: `npm run test:rules`. Manual *mutation testing* was also done (a rule is broken on purpose and at least one test must fail). Full report in [`QA_REPORT.md`](QA_REPORT.md).
+**118 automated rules tests** (emulator, adversarial ones included) verify this: `npm run test:rules`. Manual *mutation testing* was also done (a rule is broken on purpose and at least one test must fail). Full report in [`QA_REPORT.md`](QA_REPORT.md).
 
 ### Features
 
@@ -177,8 +180,9 @@ Demo users (password `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ### Tests
 
 ```bash
-npm run test:all    # format + lint + types + 80 unit + 98 security-rules tests
-npm run test:e2e    # full browser flow, ~35 scenarios (starts emulators, data and dev server)
+npm run test:all    # format + lint + types + 92 unit + 118 security-rules tests
+npm run test:e2e    # full browser flow, 30 scenarios (starts emulators, data and dev server)
+npm run verificar:demo   # against real Firebase: demo accounts, published rules and schedule (reads .env.local)
 ```
 
 ### Use real Firebase

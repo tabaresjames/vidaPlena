@@ -2,6 +2,7 @@ import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { errorTelefono } from '../lib/fechas';
+import { AVISO_REGISTRO_DEMO, CLAVE_DEMO, CUENTAS_DEMO, DEMO_PUBLICA, type CuentaDemo } from '../lib/demo';
 
 type Modo = 'login' | 'register' | 'reset';
 
@@ -47,6 +48,19 @@ export default function Login() {
       setBusy(false);
     }
   }
+  async function entrarDemo(c: CuentaDemo) {
+    if (busy) return;
+    setErr('');
+    setBusy(true);
+    try {
+      await login(c.email, CLAVE_DEMO);
+    } catch (x) {
+      setErr(mensajeError(x));
+    } finally {
+      // Si la cuenta quedó bloqueada (desactivada o sin perfil) esta pantalla sigue montada: no dejar los botones inutilizados.
+      setBusy(false);
+    }
+  }
   const titulo =
     mode === 'login' ? 'Iniciar sesión' : mode === 'register' ? 'Crear cuenta de paciente' : 'Recuperar contraseña';
   return (
@@ -78,8 +92,15 @@ export default function Login() {
                 aria-describedby="ayuda-nombre"
               />
             </label>
+            {DEMO_PUBLICA && (
+              <p role="note" className="notice aviso">
+                {AVISO_REGISTRO_DEMO}
+              </p>
+            )}
             <p id="ayuda-nombre" className="hint">
-              Escribe tu nombre real: aparecerá en tus citas e historia clínica.
+              {DEMO_PUBLICA
+                ? 'Aparecerá en tus citas e historia clínica.'
+                : 'Escribe tu nombre real: aparecerá en tus citas e historia clínica.'}
             </p>
             <label>
               Teléfono (opcional)
@@ -158,6 +179,25 @@ export default function Login() {
               : 'Volver a iniciar sesión'}
         </button>
       </form>
+      {mode === 'login' && CUENTAS_DEMO.length > 0 && (
+        <section className="card demo-acceso" aria-labelledby="demo-titulo">
+          <h2 id="demo-titulo">¿Solo quieres explorar?</h2>
+          <p className="hint">Entra con una cuenta de demostración, sin registrarte. Los datos son ficticios.</p>
+          <div className="demo-botones">
+            {CUENTAS_DEMO.map((c) => (
+              <button
+                key={c.rol}
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void entrarDemo(c)}
+              >
+                Entrar como {c.etiqueta.toLowerCase()}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <p className="center small muted">
         <a href="/privacidad">Política de privacidad</a>
       </p>

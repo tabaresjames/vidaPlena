@@ -910,3 +910,18 @@ a:hover {
     white-space: nowrap;
   }
 }
+
+/* Acceso rápido a la demo */
+.demo-acceso {
+  margin-top: 1rem;
+}
+.demo-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+@media (max-width: 420px) {
+  .demo-botones {
+    grid-template-columns: 1fr;
+  }
+}

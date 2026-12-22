@@ -49,6 +49,8 @@ Son supuestos razonables para una clínica; están en constantes para cambiarlos
 | Me registro con el correo de otra persona | No puedo reservar hasta verificar el correo | **Reglas** (`email_verified`) | rules + E2E |
 | Mi cuenta fue desactivada | Mensaje claro; sin acceso a citas, historias ni penalizaciones (tampoco a las propias) | UI + **Reglas** (`active()`) | E2E + rules |
 | Necesito saber cómo tratan mis datos | Página pública `/privacidad` enlazada desde el registro | UI | E2E (enlace) |
+| Quiero explorar la demo sin registrarme | «¿Solo quieres explorar?» con 4 botones «Entrar como…» (solo si hay cuentas demo configuradas); en el registro no se ofrecen | UI | E2E + unit |
+| Me registro en la demo pública con mis datos reales | Aviso visible en el registro y en privacidad: las cuentas demo de recepción y administración pueden ver a quien se registra; usa un nombre ficticio | UI (ver brecha B8) | E2E + unit |
 
 ## Mi perfil (todos los roles)
 
@@ -58,6 +60,7 @@ Son supuestos razonables para una clínica; están en constantes para cambiarlos
 | Quiero cambiar mi contraseña | Pide la actual (reautenticación); mensaje específico si la actual es incorrecta; la nueva debe ser distinta | UI + Firebase Auth | E2E |
 | Intento cambiarme el rol o el correo | Imposible: solo el administrador cambia el rol | **Reglas** | rules |
 | Guardo sin haber cambiado nada | El botón está deshabilitado hasta que haya cambios | UI | — |
+| Entro con una cuenta de demostración | Aparece un aviso «cuenta compartida»; no se puede cambiar la contraseña, el nombre ni el teléfono (los datos salen deshabilitados), porque la usan todos los visitantes | UI + **Reglas** (el nombre y el teléfono) | E2E + unit + rules |
 
 ## Agendar cita (paciente · recepción · administración)
 
@@ -155,6 +158,9 @@ pendiente  ─► confirmada ─► realizada   (solo el médico, y solo junto c
 | Asigno un rol inventado o me degrado a mí mismo | Imposible | **Reglas** | rules |
 | Un médico no tiene especialidad | Aviso «no aparece al agendar» | UI | — |
 | Necesito dar de alta personal | Se registra como paciente y el admin le cambia el rol (explicado en pantalla). *Mejora futura*: alta directa con una segunda instancia de Firebase Auth | UI | — |
+| Entro con la cuenta de **administrador de demostración** | No puede cambiar roles, activar/desactivar cuentas, renombrar, marcar demo, publicar agendas ni activar/desactivar especialidades: los controles aparecen deshabilitados o ausentes. **Aunque salte la interfaz y hable con Firestore directamente, las reglas lo rechazan** | UI + **Reglas** (`adminReal()`) | E2E + rules (20 pruebas) |
+| Quiero que una cuenta pública pierda poder de administración | Casilla **Demo** por fila, con diálogo que explica qué pierde. Solo un administrador real la marca o la quita; nadie se marca a sí mismo; el valor debe ser booleano | UI + **Reglas** | E2E + rules |
+| Registro una cuenta nueva y alguien intenta nacer como «demo» | Imposible: el auto-registro no admite el campo `demo` y nadie cambia el suyo | **Reglas** | rules |
 
 ## Administración → Especialidades y tarifas
 
@@ -169,6 +175,7 @@ pendiente  ─► confirmada ─► realizada   (solo el médico, y solo junto c
 | Quiero «borrar» una especialidad | No se borra (las citas antiguas la referencian): se **desactiva**; ya no se ofrece al agendar; las citas existentes no cambian | **Reglas** (`delete: false`, `activa`) | rules + E2E |
 | Desactivo una con médicos asignados | El diálogo lista los médicos afectados | UI | — |
 | Escribo «medicina interna» | Se normaliza a «Medicina Interna» | UI | unit |
+| El administrador de demostración intenta desactivar una especialidad | Bloqueado (el resto de la edición, incluida la tarifa, se permite para poder mostrarla) | UI + **Reglas** | E2E + rules |
 
 ## Brechas conocidas (no se pueden cerrar en el plan gratuito Spark o requieren una decisión de negocio)
 
@@ -180,4 +187,7 @@ pendiente  ─► confirmada ─► realizada   (solo el médico, y solo junto c
 | B4 | Las penalizaciones se **sugieren y aplican a mano** (no son automáticas) | El tope del 50 % y la firma de quién las crea las limitan en el servidor | Cloud Function programada (plan Blaze) |
 | B5 | No hay recordatorios por correo/SMS ni auditoría centralizada | — | Cloud Functions + servicio de correo |
 | B6 | Un médico solo ve las historias que él registró (no las de otros médicos del mismo paciente) | Decisión consciente de mínimo privilegio | Consentimiento explícito del paciente para compartir su historia entre médicos |
-| B7 | Las reglas solo se prueban en el emulador (no contra el Firestore real) | Mismas reglas desplegadas con `npm run deploy` | Smoke test manual tras cada despliegue |
+| B7 | Las reglas solo se prueban en el emulador (no contra el Firestore real) | Mismas reglas desplegadas con `npm run deploy`; `npm run verificar:demo` comprueba contra Firebase real, sin modificar datos, que las reglas de la demo están publicadas | Ampliar ese script al resto de las reglas |
+| B8 | Quien se registre en la demo pública con datos reales es visible para las cuentas demo de recepción y administración (claves públicas) | Aviso en el registro y en privacidad; ver R14 del [informe QA](../QA_REPORT.md) | Marcar con `demo` los usuarios y citas de demostración y limitar la lectura del personal demo a ellos |
+| B9 | Estado compartido de la demo: el paciente demo (tope de 3 citas, solo en la interfaz) y la agenda del médico demo (máximo 12 semanas) | `npm run verificar:demo` avisa; mantenimiento semanal ([guía](GUIA_PUESTA_EN_MARCHA.md#7-mantenimiento-de-la-demo)) | Botón «reiniciar demo» |
+| B10 | Una cuenta demo se puede dejar inservible cambiando su contraseña o borrándola con la API de Firebase Auth (las reglas de Firestore no gobiernan Auth) | `npm run verificar:demo` lo detecta; recuperación en [la guía](GUIA_PUESTA_EN_MARCHA.md#83-si-alguien-daña-una-cuenta-demo) | Funciones de bloqueo (Identity Platform, plan Blaze) o cuentas efímeras por visitante |

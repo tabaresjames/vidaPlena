@@ -44,6 +44,7 @@ const signUp = async (email, verified = true) => {
 export const PASSWORD = 'demo1234';
 const demo = [
   ['admin@demo.co', 'Ana', 'Admin', 'admin'],
+  ['demo.admin@demo.co', 'Admin', 'Demostración', 'admin', undefined, true], // cuenta del botón «Entrar como administrador» (marca demo)
   ['recepcion@demo.co', 'Rosa', 'Recepción', 'recepcion'],
   ['medico@demo.co', 'Mateo', 'Cardenas', 'medico', 'cardio'],
   ['pediatra@demo.co', 'Paula', 'Mejía', 'medico', 'pedia'],
@@ -52,10 +53,18 @@ const demo = [
 await put('especialidades/cardio', { nombre: 'Cardiología', tarifaBase: 120000, activa: true });
 await put('especialidades/pedia', { nombre: 'Pediatría', tarifaBase: 80000, activa: true });
 const ids = {};
-for (const [email, nombre, apellido, rol, esp] of demo) {
+for (const [email, nombre, apellido, rol, esp, esDemo] of demo) {
   const uid = await signUp(email);
-  ids[rol + (esp ?? '')] = uid;
-  await put(`users/${uid}`, { nombre, apellido, email, rol, activo: true, ...(esp ? { especialidadId: esp } : {}) });
+  ids[rol + (esp ?? '')] ??= uid; // con dos admins, `ids.admin` es el primero
+  await put(`users/${uid}`, {
+    nombre,
+    apellido,
+    email,
+    rol,
+    activo: true,
+    ...(esp ? { especialidadId: esp } : {}),
+    ...(esDemo ? { demo: true } : {}),
+  });
 }
 const slots = (a, b) => {
   const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3);

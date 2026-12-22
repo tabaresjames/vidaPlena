@@ -1,6 +1,7 @@
 import { deleteField } from 'firebase/firestore';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import { esUsuarioDemo } from '../../lib/demo';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Aviso, Badge, Card, Filtros, Vacio, useAccion } from '../../components/ui';
 import { actualizarUsuario, getCitasDe } from '../../lib/db';
@@ -43,6 +44,8 @@ export default function Usuarios({
   onChange: () => void;
 }) {
   const { user: yo } = useAuth();
+  const soloLectura = esUsuarioDemo(yo); // las reglas también lo impiden: una cuenta demo no administra a otras
+  const tituloDemo = 'No disponible en la cuenta de demostración';
   const { busy, aviso, ejecutar } = useAccion();
   const [q, setQ] = useState('');
   const [fRol, setFRol] = useState<Rol | 'todos'>('todos');
@@ -104,6 +107,34 @@ export default function Usuarios({
           onChange();
         },
       });
+    });
+  }
+
+  function pedirDemo(u: Usuario, marcar: boolean) {
+    setPendiente({
+      titulo: marcar
+        ? `Marcar a ${u.nombre} ${u.apellido} como cuenta de demostración`
+        : `Quitar la marca de demostración a ${u.nombre} ${u.apellido}`,
+      peligro: !marcar,
+      confirmar: marcar ? 'Sí, marcar como demo' : 'Sí, quitar la marca',
+      ok: marcar ? `${u.nombre} ${u.apellido} ahora es una cuenta de demostración.` : `Marca de demostración retirada.`,
+      cuerpo: marcar ? (
+        <>
+          <p>
+            Úsalo solo en las cuentas de los botones «Entrar como…»: su clave la conoce cualquiera que visite la web.
+          </p>
+          <p>
+            Aunque sea administradora, esta cuenta <strong>no podrá</strong> cambiar roles, activar o desactivar a otras
+            cuentas, publicar agendas de médicos ni activar o desactivar especialidades. Sí podrá editar tarifas.
+          </p>
+        </>
+      ) : (
+        <p className="warn">
+          ⚠ Si esta cuenta sigue siendo pública y es administradora, cualquiera podrá usarla para gestionar usuarios y
+          roles. Hazlo solo si ya no se usa en la demo.
+        </p>
+      ),
+      fn: () => actualizarUsuario(u.id, { demo: marcar }).then(onChange),
     });
   }
 
@@ -207,6 +238,7 @@ export default function Usuarios({
                 <th>Rol</th>
                 <th>Especialidad</th>
                 <th>Estado</th>
+                <th>Demo</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -259,13 +291,15 @@ export default function Usuarios({
                         <>
                           {u.nombre} {u.apellido}
                           {yoMismo && <span className="muted small"> (tú)</span>}{' '}
-                          <button
-                            className="link"
-                            aria-label={`Editar nombre de ${u.nombre} ${u.apellido}`}
-                            onClick={() => setEditando({ id: u.id, nombre: u.nombre, apellido: u.apellido })}
-                          >
-                            Editar
-                          </button>
+                          {!soloLectura && (
+                            <button
+                              className="link"
+                              aria-label={`Editar nombre de ${u.nombre} ${u.apellido}`}
+                              onClick={() => setEditando({ id: u.id, nombre: u.nombre, apellido: u.apellido })}
+                            >
+                              Editar
+                            </button>
+                          )}
                         </>
                       )}
                     </td>
@@ -274,8 +308,8 @@ export default function Usuarios({
                       <select
                         aria-label={`Rol de ${u.nombre}`}
                         value={u.rol}
-                        disabled={yoMismo || busy}
-                        title={yoMismo ? 'No puedes cambiar tu propio rol' : undefined}
+                        disabled={yoMismo || busy || soloLectura}
+                        title={soloLectura ? tituloDemo : yoMismo ? 'No puedes cambiar tu propio rol' : undefined}
                         onChange={(e) => void pedirCambioRol(u, e.target.value as Rol)}
                       >
                         {ROLES.map((r) => (
@@ -291,7 +325,8 @@ export default function Usuarios({
                           <select
                             aria-label={`Especialidad de ${u.nombre}`}
                             value={u.especialidadId ?? ''}
-                            disabled={busy}
+                            disabled={busy || soloLectura}
+                            title={soloLectura ? tituloDemo : undefined}
                             onChange={(e) =>
                               void ejecutar(
                                 () =>
@@ -321,10 +356,26 @@ export default function Usuarios({
                     <td data-label="Estado">
                       <Badge value={u.activo ? 'activo' : 'inactivo'} />
                     </td>
+                    <td data-label="Demo">
+                      <input
+                        type="checkbox"
+                        aria-label={`Cuenta de demostración de ${u.nombre} ${u.apellido}`}
+                        checked={u.demo === true}
+                        disabled={yoMismo || busy || soloLectura}
+                        title={
+                          soloLectura
+                            ? tituloDemo
+                            : yoMismo
+                              ? 'No puedes marcar tu propia cuenta'
+                              : 'Cuenta pública de los botones «Entrar como…»'
+                        }
+                        onChange={(e) => pedirDemo(u, e.target.checked)}
+                      />
+                    </td>
                     <td data-label="Acciones">
                       <button
-                        disabled={yoMismo || busy}
-                        title={yoMismo ? 'No puedes desactivar tu propia cuenta' : undefined}
+                        disabled={yoMismo || busy || soloLectura}
+                        title={soloLectura ? tituloDemo : yoMismo ? 'No puedes desactivar tu propia cuenta' : undefined}
                         className={u.activo ? 'danger-outline' : 'secondary'}
                         onClick={() => void pedirEstado(u)}
                       >
