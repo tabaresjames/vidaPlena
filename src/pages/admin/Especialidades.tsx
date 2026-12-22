@@ -1,9 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { MoneyInput } from '../../components/MoneyInput';
 import { Aviso, Badge, Card, Vacio, useAccion } from '../../components/ui';
 import { actualizarEspecialidad, crearEspecialidad } from '../../lib/db';
 import { avisoTarifa, errorTarifa, TARIFA_MAX, TARIFA_MIN } from '../../lib/dinero';
+import { esCuentaDemo } from '../../lib/demo';
 import { cop } from '../../lib/format';
 import { capitalizar, normalizar } from '../../lib/texto';
 import { estaActiva, type Especialidad, type Usuario } from '../../types';
@@ -33,6 +35,8 @@ export default function Especialidades({
   usuarios: Usuario[];
   onChange: () => void;
 }) {
+  const { user } = useAuth();
+  const soloLectura = esCuentaDemo(user?.email); // la demo no puede desactivar especialidades (rompería el agendamiento)
   const { busy, aviso, ejecutar, avisar } = useAccion();
   const [nombre, setNombre] = useState('');
   const [tarifa, setTarifa] = useState<number | null>(null);
@@ -295,7 +299,8 @@ export default function Especialidades({
                               type="button"
                               className={estaActiva(e) ? 'danger-outline' : 'secondary'}
                               aria-label={`${estaActiva(e) ? 'Desactivar' : 'Activar'} ${e.nombre}`}
-                              disabled={busy}
+                              disabled={busy || soloLectura}
+                              title={soloLectura ? 'No disponible en la cuenta de demostración' : undefined}
                               onClick={() => alternarActiva(e)}
                             >
                               {estaActiva(e) ? 'Desactivar' : 'Activar'}

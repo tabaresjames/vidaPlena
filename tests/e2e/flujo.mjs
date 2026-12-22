@@ -10,7 +10,7 @@ const login = async (page, email, clave = 'demo1234') => {
   await page.goto(URL);
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill(clave);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.getByRole('navigation', { name: 'Principal' }).waitFor();
 };
 const manana = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
@@ -263,7 +263,7 @@ const ina = await nuevaPagina();
 await ina.goto(URL);
 await ina.getByLabel('Correo').fill('inactivo@demo.co');
 await ina.getByLabel('Contraseña').fill('demo1234');
-await ina.getByRole('button', { name: 'Entrar' }).click();
+await ina.getByRole('button', { name: 'Entrar', exact: true }).click();
 await ina.getByText('Tu cuenta está desactivada').waitFor();
 
 // 7b) Credenciales incorrectas: mensaje comprensible, sin texto técnico de Firebase
@@ -271,7 +271,7 @@ const mal = await nuevaPagina();
 await mal.goto(URL);
 await mal.getByLabel('Correo').fill('admin@demo.co');
 await mal.getByLabel('Contraseña').fill('clave-equivocada');
-await mal.getByRole('button', { name: 'Entrar' }).click();
+await mal.getByRole('button', { name: 'Entrar', exact: true }).click();
 await mal.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos.' }).waitFor();
 assert.ok(!(await mal.getByRole('alert').innerText()).includes('auth/'), 'no se debe mostrar el código técnico');
 
@@ -491,7 +491,7 @@ await A.getByText('Contraseña actualizada.').waitFor();
 await A.getByRole('button', { name: 'Salir' }).click();
 await A.getByLabel('Correo').fill(`a${sufijo}@demo.co`);
 await A.getByLabel('Contraseña').fill('clave-nueva-123');
-await A.getByRole('button', { name: 'Entrar' }).click();
+await A.getByRole('button', { name: 'Entrar', exact: true }).click();
 await A.getByRole('navigation', { name: 'Principal' }).waitFor();
 
 // 14) Sesión por inactividad: tras 30 min sin actividad se cierra sola (se adelanta el reloj, como si se cerrara la tapa)
@@ -516,6 +516,34 @@ for (const ruta of ['Agendar', 'Penalizaciones', 'Mi perfil']) {
   const d = await movil.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.equal(d, 0, `${ruta}: sin desbordamiento horizontal en móvil (${d}px)`);
 }
+
+// 16) Acceso rápido a la demo: botones en el login; la cuenta de administrador de demostración es de «solo lectura» en lo delicado
+const dem = await nuevaPagina();
+await dem.goto(URL);
+await dem.getByRole('heading', { name: '¿Solo quieres explorar?' }).waitFor();
+for (const rol of ['paciente', 'médico', 'recepción', 'administrador'])
+  assert.equal(await dem.getByRole('button', { name: `Entrar como ${rol}` }).count(), 1, `botón de ${rol}`);
+await dem.getByRole('button', { name: 'Entrar como administrador' }).click();
+await dem.getByRole('navigation', { name: 'Principal' }).waitFor();
+await dem.getByText(/Cuenta de demostración compartida/).waitFor();
+await dem.getByRole('link', { name: 'Administración' }).click();
+await dem.getByRole('row', { name: /Ana Admin/ }).waitFor();
+assert.ok(await dem.getByLabel('Rol de Rosa').isDisabled(), 'la demo no cambia roles');
+assert.ok(
+  await dem.getByRole('row', { name: /Rosa/ }).getByRole('button', { name: 'Desactivar' }).isDisabled(),
+  'la demo no desactiva usuarios',
+);
+await dem.getByRole('button', { name: /Especialidades y tarifas/ }).click();
+assert.ok(
+  await dem.getByRole('button', { name: 'Desactivar Cardiología' }).isDisabled(),
+  'la demo no desactiva especialidades',
+);
+await dem.getByRole('link', { name: 'Mi perfil' }).click();
+await dem.getByText(/No disponible en las cuentas de demostración/).waitFor();
+assert.equal(await dem.getByLabel('Contraseña actual').count(), 0, 'la demo no cambia contraseñas');
+await dem.getByRole('button', { name: 'Salir' }).click();
+await dem.getByRole('button', { name: 'Entrar como paciente' }).click();
+await dem.getByRole('link', { name: 'Agendar', exact: true }).waitFor();
 
 console.log('E2E OK');
 await browser.close();

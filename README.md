@@ -4,7 +4,7 @@
 
 Sistema web de **gestión de citas médicas** para una clínica: agendamiento por parte del paciente, agenda de médicos, historia clínica y penalizaciones por cancelación tardía. Nació como proyecto académico y se rediseñó con foco en **seguridad, integridad de datos y calidad de ingeniería**.
 
-> 🌐 **Demo pública: <https://vida-plena-demo.web.app>** (Firebase Hosting, plan gratuito) · Datos 100 % sintéticos.
+> 🌐 **Demo pública: <https://vida-plena-demo.web.app>** (Firebase Hosting, plan gratuito) · Datos 100 % sintéticos. En el login, «¿Solo quieres explorar?» permite entrar como paciente, médico, recepción o administrador sin registrarse ([`docs/DEMO.md`](docs/DEMO.md)).
 
 ## Capturas
 
@@ -84,7 +84,7 @@ Usuarios demo (clave `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ## Pruebas
 
 ```bash
-npm run test:all    # formato + lint + tipos + 80 unitarias + 98 de reglas de seguridad
+npm run test:all    # formato + lint + tipos + 83 unitarias + 98 de reglas de seguridad
 npm run test:e2e    # flujo completo en navegador, ~35 escenarios (levanta emuladores, datos y servidor)
 ```
 
@@ -107,7 +107,7 @@ Recordatorios por correo y penalización automática (Cloud Functions) · límit
 
 **Vida Plena** is a **medical appointment management** web app for a clinic: patient self-booking, doctor schedules, medical records and late-cancellation penalties. It started as a university project and was redesigned around **security, data integrity and engineering quality**.
 
-> 🌐 **Live demo: <https://vida-plena-demo.web.app>** (Firebase Hosting, free tier) · All data is synthetic.
+> 🌐 **Live demo: <https://vida-plena-demo.web.app>** (Firebase Hosting, free tier) · All data is synthetic. The login page has one-click «Enter as patient / doctor / front desk / admin» buttons ([`docs/DEMO.md`](docs/DEMO.md), Spanish).
 
 ### The problem
 
@@ -177,7 +177,7 @@ Demo users (password `demo1234`): `admin@demo.co`, `recepcion@demo.co`, `medico@
 ### Tests
 
 ```bash
-npm run test:all    # format + lint + types + 80 unit + 98 security-rules tests
+npm run test:all    # format + lint + types + 83 unit + 98 security-rules tests
 npm run test:e2e    # full browser flow, ~35 scenarios (starts emulators, data and dev server)
 ```
 

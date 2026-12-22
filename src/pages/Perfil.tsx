@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Aviso, Card, useAccion, useAsync } from '../components/ui';
 import { getEspecialidad } from '../lib/db';
 import { errorTelefono } from '../lib/fechas';
+import { esCuentaDemo } from '../lib/demo';
 
 const NOMBRE_ROL = { paciente: 'Paciente', medico: 'Médico', recepcion: 'Recepción', admin: 'Administrador' } as const;
 
@@ -65,7 +66,13 @@ export default function Perfil() {
           </button>
         </form>
       </Card>
-      <CambiarClave />
+      {esCuentaDemo(u.email) ? (
+        <Card title="Cambiar contraseña">
+          <p className="muted">No disponible en las cuentas de demostración, porque las comparte todo el mundo.</p>
+        </Card>
+      ) : (
+        <CambiarClave />
+      )}
     </>
   );
 }

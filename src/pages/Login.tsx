@@ -2,6 +2,7 @@ import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { errorTelefono } from '../lib/fechas';
+import { CLAVE_DEMO, CUENTAS_DEMO, type CuentaDemo } from '../lib/demo';
 
 type Modo = 'login' | 'register' | 'reset';
 
@@ -44,6 +45,17 @@ export default function Login() {
     } catch (x) {
       setErr(mensajeError(x));
     } finally {
+      setBusy(false);
+    }
+  }
+  async function entrarDemo(c: CuentaDemo) {
+    if (busy) return;
+    setErr('');
+    setBusy(true);
+    try {
+      await login(c.email, CLAVE_DEMO);
+    } catch (x) {
+      setErr(mensajeError(x));
       setBusy(false);
     }
   }
@@ -158,6 +170,25 @@ export default function Login() {
               : 'Volver a iniciar sesión'}
         </button>
       </form>
+      {mode === 'login' && CUENTAS_DEMO.length > 0 && (
+        <section className="card demo-acceso" aria-labelledby="demo-titulo">
+          <h2 id="demo-titulo">¿Solo quieres explorar?</h2>
+          <p className="hint">Entra con una cuenta de demostración, sin registrarte. Los datos son ficticios.</p>
+          <div className="demo-botones">
+            {CUENTAS_DEMO.map((c) => (
+              <button
+                key={c.rol}
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void entrarDemo(c)}
+              >
+                Entrar como {c.etiqueta.toLowerCase()}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <p className="center small muted">
         <a href="/privacidad">Política de privacidad</a>
       </p>

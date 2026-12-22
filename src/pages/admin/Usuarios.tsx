@@ -1,6 +1,7 @@
 import { deleteField } from 'firebase/firestore';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '../../auth/AuthContext';
+import { esCuentaDemo } from '../../lib/demo';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Aviso, Badge, Card, Filtros, Vacio, useAccion } from '../../components/ui';
 import { actualizarUsuario, getCitasDe } from '../../lib/db';
@@ -43,6 +44,8 @@ export default function Usuarios({
   onChange: () => void;
 }) {
   const { user: yo } = useAuth();
+  const soloLectura = esCuentaDemo(yo?.email); // la demo no puede cambiar roles ni desactivar usuarios
+  const tituloDemo = 'No disponible en la cuenta de demostración';
   const { busy, aviso, ejecutar } = useAccion();
   const [q, setQ] = useState('');
   const [fRol, setFRol] = useState<Rol | 'todos'>('todos');
@@ -274,8 +277,8 @@ export default function Usuarios({
                       <select
                         aria-label={`Rol de ${u.nombre}`}
                         value={u.rol}
-                        disabled={yoMismo || busy}
-                        title={yoMismo ? 'No puedes cambiar tu propio rol' : undefined}
+                        disabled={yoMismo || busy || soloLectura}
+                        title={soloLectura ? tituloDemo : yoMismo ? 'No puedes cambiar tu propio rol' : undefined}
                         onChange={(e) => void pedirCambioRol(u, e.target.value as Rol)}
                       >
                         {ROLES.map((r) => (
@@ -291,7 +294,8 @@ export default function Usuarios({
                           <select
                             aria-label={`Especialidad de ${u.nombre}`}
                             value={u.especialidadId ?? ''}
-                            disabled={busy}
+                            disabled={busy || soloLectura}
+                            title={soloLectura ? tituloDemo : undefined}
                             onChange={(e) =>
                               void ejecutar(
                                 () =>
@@ -323,8 +327,8 @@ export default function Usuarios({
                     </td>
                     <td data-label="Acciones">
                       <button
-                        disabled={yoMismo || busy}
-                        title={yoMismo ? 'No puedes desactivar tu propia cuenta' : undefined}
+                        disabled={yoMismo || busy || soloLectura}
+                        title={soloLectura ? tituloDemo : yoMismo ? 'No puedes desactivar tu propia cuenta' : undefined}
                         className={u.activo ? 'danger-outline' : 'secondary'}
                         onClick={() => void pedirEstado(u)}
                       >
