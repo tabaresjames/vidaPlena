@@ -4,6 +4,8 @@ En el login aparece «¿Solo quieres explorar?» con cuatro botones (paciente, m
 
 > Paso a paso para ponerlo en marcha en tu PC con Windows: [`GUIA_PUESTA_EN_MARCHA.md`](GUIA_PUESTA_EN_MARCHA.md).
 
+![Login con los botones «Entrar como…»](screenshots/login-demo.png)
+
 ## Cómo funciona
 
 - Los botones inician sesión con cuentas reales de Firebase Auth. No hay ningún atajo en las reglas: son usuarios normales con su rol.

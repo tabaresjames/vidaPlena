@@ -280,7 +280,9 @@ Hazlo **en este orden**:
 
 > Los selectores de rol muestran los nombres internos: `paciente`, `medico`, `recepcion` y `admin`.
 
-**Deberías ver** en la tabla: la columna Demo con ✔ en las 4 filas, los roles correctos y estado Activo.
+**Deberías ver** en la tabla: la columna Demo con ✔ en las 4 filas, los roles correctos y estado Activo. Así se ve la columna (captura del entorno de pruebas, con usuarios de ejemplo: la fila «Admin Demostración» ya está marcada, y tu propia fila siempre sale con la casilla deshabilitada):
+
+![Administración, Usuarios y roles: columna Demo con una cuenta marcada](screenshots/usuarios-demo.png)
 
 > La marca «Demo» hace dos cosas, y las dos las exigen las reglas del servidor: a la cuenta de **administrador** le quita el poder de administrar a otros (no cambia roles, no activa ni desactiva cuentas, no publica agendas de otros, no activa/desactiva especialidades), y a **las 4** les impide cambiar su propio nombre y teléfono (para que ningún visitante les ponga un grafiti que vean los demás). Márcalas todas.
 
@@ -352,7 +354,11 @@ Mismo resultado de siempre (`✔  Deploy complete!`).
 
 Abre <https://vida-plena-demo.web.app> y comprueba:
 
-- [ ] El login muestra **¿Solo quieres explorar?** con 4 botones.
+- [ ] El login muestra **¿Solo quieres explorar?** con 4 botones, como en esta captura:
+
+  ![Login con los cuatro botones «Entrar como…»](screenshots/login-demo.png)
+
+
 - [ ] **Entrar como paciente:** barra superior con «Cuenta de demostración compartida»; **Agendar** funciona; en **Mi perfil** el nombre y el teléfono salen deshabilitados y no hay formulario de cambio de contraseña.
 - [ ] **Entrar como médico:** ve sus citas y **Disponibilidad** con la agenda cargada.
 - [ ] **Entrar como recepción:** ve **Citas**, puede agendar por un paciente y ve **Métricas**.
