@@ -13,6 +13,7 @@
     "emulators": "firebase emulators:start",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
     "seed": "node scripts/seed.mjs",
+    "verificar:demo": "node scripts/verificar-demo.mjs",
     "demo": "firebase emulators:start --project demo-vida-plena --only auth,firestore",
     "dev:emu": "vite --mode emulator",
     "test:all": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:rules",

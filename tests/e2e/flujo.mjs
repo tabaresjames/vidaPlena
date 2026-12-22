@@ -288,6 +288,7 @@ for (const correo of ['paciente@demo.co', 'no-existe@demo.co']) {
 await mal.goto(URL + '/privacidad');
 await mal.getByRole('heading', { name: /Política de privacidad/ }).waitFor();
 await mal.getByText(/la administración del sistema no/).waitFor();
+await mal.getByText(/Esta es una demo pública/).waitFor(); // aviso de demo pública (hay cuentas de demostración configuradas)
 
 // 8) El admin no puede desactivarse a sí mismo
 await adm.getByRole('button', { name: /Usuarios y roles/ }).click();
@@ -324,6 +325,36 @@ const rolDlg = dialogo(adm, /Cambiar el rol de Rosa/);
 await rolDlg.getByText(/control total/).waitFor();
 await rolDlg.getByRole('button', { name: 'Volver' }).click();
 assert.equal(await adm.getByLabel('Rol de Rosa').inputValue(), 'recepcion', 'si cancela, el rol no cambia');
+
+// 8c2) El admin real marca y desmarca una cuenta como «demo» (las reglas le quitan poder de administración a las marcadas)
+const marcaRosa = adm.getByRole('checkbox', { name: /Cuenta de demostración de Rosa/ });
+assert.equal(await marcaRosa.isChecked(), false, 'Rosa no es una cuenta demo');
+assert.ok(
+  await adm.getByRole('checkbox', { name: /Cuenta de demostración de Admin Demostración/ }).isChecked(),
+  'la cuenta admin de los botones viene marcada',
+);
+assert.ok(
+  await adm.getByRole('checkbox', { name: /Cuenta de demostración de Ana Admin/ }).isDisabled(),
+  'nadie se marca a sí mismo',
+);
+await marcaRosa.click();
+await dialogo(adm, /Marcar a Rosa .* como cuenta de demostración/)
+  .getByText(/no podrá/)
+  .waitFor();
+await dialogo(adm, /Marcar a Rosa/)
+  .getByRole('button', { name: 'Volver' })
+  .click();
+assert.equal(await marcaRosa.isChecked(), false, 'si cancela, la marca no cambia');
+await marcaRosa.click();
+await dialogo(adm, /Marcar a Rosa/)
+  .getByRole('button', { name: /Sí, marcar como demo/ })
+  .click();
+await adm.getByRole('checkbox', { name: /Cuenta de demostración de Rosa/, checked: true }).waitFor();
+await marcaRosa.click();
+await dialogo(adm, /Quitar la marca/)
+  .getByRole('button', { name: /Sí, quitar la marca/ })
+  .click();
+await adm.getByRole('checkbox', { name: /Cuenta de demostración de Rosa/, checked: false }).waitFor();
 
 // 8d) Mi perfil: el paciente corrige su nombre y se refleja en la barra superior
 await pac.getByRole('link', { name: 'Mi perfil' }).click();
@@ -402,7 +433,7 @@ await rec.getByText(R(`Pendiente de cobro: ${COP(16000)} en 1 penalización`)).w
 // 10) Médico: agenda semanal repetida, bloqueo de un día con citas y quitar solo una franja
 const f10 = new Date(Date.now() + 10 * 864e5).toLocaleDateString('en-CA');
 await med.getByRole('link', { name: 'Disponibilidad' }).click();
-await med.getByRole('button', { name: `Quitar el día ${manana}` }).click(); // tiene una cita reservada
+await med.getByRole('button', { name: `Quitar día ${manana}` }).click(); // tiene una cita reservada
 await med
   .getByRole('alert')
   .getByText(/1 cita\(s\) reservada\(s\)/)
@@ -411,10 +442,10 @@ await med.getByLabel('Fecha').fill(f10);
 await med.getByLabel(/Repetir cada semana/).fill('2');
 await med.getByRole('button', { name: 'Añadir' }).click();
 await med.getByText('Se añadió disponibilidad en 2 día(s)').waitFor();
-await med.getByRole('button', { name: `Quitar el día ${f10}` }).click();
+await med.getByRole('button', { name: `Quitar día ${f10}` }).click();
 await dialogo(med, 'Quitar el día').getByRole('button', { name: 'Sí, quitar' }).click();
-await med.getByRole('button', { name: `Quitar el día ${f10}` }).waitFor({ state: 'detached' });
-assert.equal((await med.getByRole('button', { name: /Quitar el día/ }).count()) >= 2, true, 'queda la segunda semana');
+await med.getByRole('button', { name: `Quitar día ${f10}` }).waitFor({ state: 'detached' });
+assert.equal((await med.getByRole('button', { name: /Quitar día/ }).count()) >= 2, true, 'queda la segunda semana');
 // dos franjas el mismo día; se quita solo una
 const f12 = new Date(Date.now() + 12 * 864e5).toLocaleDateString('en-CA');
 await med.getByLabel('Fecha').fill(f12);
@@ -431,15 +462,18 @@ await med.getByRole('button', { name: /Quitar la franja 8:00 a\. m\. – 10:00 a
 await dialogo(med, 'Quitar la franja').getByRole('button', { name: 'Sí, quitar' }).click();
 await med.getByText('Franja quitada.').waitFor();
 await med.getByText('2:00 p. m. – 4:00 p. m.').first().waitFor();
-// una franja que ya terminó hoy no se puede publicar
-await med.getByLabel('Fecha').fill(new Date().toLocaleDateString('en-CA'));
-await med.getByLabel('Inicio').fill('00:00');
-await med.getByLabel('Fin').fill('00:30');
-await med.getByRole('button', { name: 'Añadir' }).click();
-await med
-  .getByRole('alert')
-  .getByText(/ya terminó hoy/)
-  .waitFor();
+// una franja que ya terminó hoy no se puede publicar (00:00–00:30 solo "ya terminó" pasada la 00:30: entre 00:00 y 00:35 no hay franja vencida que probar)
+const ahoraMin = new Date().getHours() * 60 + new Date().getMinutes();
+if (ahoraMin > 35) {
+  await med.getByLabel('Fecha').fill(new Date().toLocaleDateString('en-CA'));
+  await med.getByLabel('Inicio').fill('00:00');
+  await med.getByLabel('Fin').fill('00:30');
+  await med.getByRole('button', { name: 'Añadir' }).click();
+  await med
+    .getByRole('alert')
+    .getByText(/ya terminó hoy/)
+    .waitFor();
+}
 
 // 10b) Adenda: la historia es inmutable; el médico agrega una aclaración y el paciente la ve
 await med.getByRole('link', { name: 'Historia clínica' }).click();
@@ -521,6 +555,11 @@ for (const ruta of ['Agendar', 'Penalizaciones', 'Mi perfil']) {
 const dem = await nuevaPagina();
 await dem.goto(URL);
 await dem.getByRole('heading', { name: '¿Solo quieres explorar?' }).waitFor();
+// En el registro no se ofrecen los botones y se advierte que es una demo pública (no usar datos reales)
+await dem.getByRole('button', { name: /Crea tu cuenta/ }).click();
+await dem.getByText(/Esta es una demo pública/).waitFor();
+assert.equal(await dem.getByRole('button', { name: /^Entrar como/ }).count(), 0, 'sin botones demo al registrarse');
+await dem.getByRole('button', { name: 'Ya tengo cuenta' }).click();
 for (const rol of ['paciente', 'médico', 'recepción', 'administrador'])
   assert.equal(await dem.getByRole('button', { name: `Entrar como ${rol}` }).count(), 1, `botón de ${rol}`);
 await dem.getByRole('button', { name: 'Entrar como administrador' }).click();
@@ -529,6 +568,11 @@ await dem.getByText(/Cuenta de demostración compartida/).waitFor();
 await dem.getByRole('link', { name: 'Administración' }).click();
 await dem.getByRole('row', { name: /Ana Admin/ }).waitFor();
 assert.ok(await dem.getByLabel('Rol de Rosa').isDisabled(), 'la demo no cambia roles');
+assert.equal(await dem.getByRole('button', { name: /Editar nombre de/ }).count(), 0, 'la demo no renombra a otros');
+assert.ok(
+  await dem.getByRole('checkbox', { name: /Cuenta de demostración de Rosa/ }).isDisabled(),
+  'la demo no marca cuentas como demo',
+);
 assert.ok(
   await dem.getByRole('row', { name: /Rosa/ }).getByRole('button', { name: 'Desactivar' }).isDisabled(),
   'la demo no desactiva usuarios',
@@ -541,6 +585,9 @@ assert.ok(
 await dem.getByRole('link', { name: 'Mi perfil' }).click();
 await dem.getByText(/No disponible en las cuentas de demostración/).waitFor();
 assert.equal(await dem.getByLabel('Contraseña actual').count(), 0, 'la demo no cambia contraseñas');
+await dem.getByText(/el nombre y el teléfono no se pueden cambiar/).waitFor();
+assert.ok(await dem.getByLabel('Nombre(s)').isDisabled(), 'la demo no cambia su nombre');
+assert.equal(await dem.getByRole('button', { name: 'Guardar cambios' }).count(), 0, 'la demo no guarda su perfil');
 await dem.getByRole('button', { name: 'Salir' }).click();
 await dem.getByRole('button', { name: 'Entrar como paciente' }).click();
 await dem.getByRole('link', { name: 'Agendar', exact: true }).waitFor();

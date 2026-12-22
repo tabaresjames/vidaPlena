@@ -17,7 +17,7 @@ import {
   getReservasMedicoDia,
   getUsuariosPorRol,
 } from '../lib/db';
-import { fechaCorta, fechaLarga, hora12, hoyISO, nombreDia } from '../lib/fechas';
+import { fechaCorta, fechaLarga, hora12, hoyISO } from '../lib/fechas';
 import { cop } from '../lib/format';
 import { cargoCancelacionTardia, HORAS_MINIMAS_CANCELACION, PORCENTAJE_PENALIZACION } from '../lib/penalizaciones';
 import { slotsLibres } from '../lib/slots';
@@ -286,11 +286,9 @@ export default function Agendar() {
                         type="button"
                         className={`fecha-chip${fecha === d.fecha ? ' on' : ''}`}
                         aria-pressed={fecha === d.fecha}
-                        aria-label={`${nombreDia(d.fecha)} ${fechaCorta(d.fecha)}, ${d.n} horarios libres`}
                         onClick={() => setFecha(d.fecha)}
                       >
-                        <span>{fechaCorta(d.fecha)}</span>
-                        <small>{d.n} libres</small>
+                        <span>{fechaCorta(d.fecha)}</span> <small>{d.n} libres</small>
                       </button>
                     ))}
                   </div>

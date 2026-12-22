@@ -3,13 +3,14 @@ import { useAuth } from '../auth/AuthContext';
 import { Aviso, Card, useAccion, useAsync } from '../components/ui';
 import { getEspecialidad } from '../lib/db';
 import { errorTelefono } from '../lib/fechas';
-import { esCuentaDemo } from '../lib/demo';
+import { esUsuarioDemo } from '../lib/demo';
 
 const NOMBRE_ROL = { paciente: 'Paciente', medico: 'Médico', recepcion: 'Recepción', admin: 'Administrador' } as const;
 
 export default function Perfil() {
   const { user, guardarPerfil } = useAuth();
   const u = user!;
+  const demo = esUsuarioDemo(u); // cuenta pública compartida: no cambia su identidad (las reglas también lo impiden)
   const [f, setF] = useState({ nombre: u.nombre, apellido: u.apellido, telefono: u.telefono ?? '' });
   const datos = useAccion();
   const esp = useAsync(
@@ -33,15 +34,36 @@ export default function Perfil() {
         <form onSubmit={guardar}>
           <label>
             Nombre(s)
-            <input required value={f.nombre} onChange={set('nombre')} maxLength={80} autoComplete="given-name" />
+            <input
+              required
+              value={f.nombre}
+              onChange={set('nombre')}
+              maxLength={80}
+              autoComplete="given-name"
+              disabled={demo}
+            />
           </label>
           <label>
             Apellido(s)
-            <input required value={f.apellido} onChange={set('apellido')} maxLength={80} autoComplete="family-name" />
+            <input
+              required
+              value={f.apellido}
+              onChange={set('apellido')}
+              maxLength={80}
+              autoComplete="family-name"
+              disabled={demo}
+            />
           </label>
           <label>
             Teléfono
-            <input value={f.telefono} onChange={set('telefono')} inputMode="tel" autoComplete="tel" maxLength={20} />
+            <input
+              value={f.telefono}
+              onChange={set('telefono')}
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={20}
+              disabled={demo}
+            />
           </label>
           <label>
             Correo
@@ -56,17 +78,26 @@ export default function Perfil() {
               </>
             )}
           </p>
-          <p className="hint">
-            Las citas que ya fueron creadas conservan el nombre con el que se agendaron. El correo y el rol solo los
-            cambia un administrador.
-          </p>
-          <Aviso aviso={datos.aviso} />
-          <button type="submit" disabled={datos.busy || !cambio}>
-            Guardar cambios
-          </button>
+          {demo ? (
+            <p className="hint">
+              En las cuentas de demostración el nombre y el teléfono no se pueden cambiar: las usan todos los
+              visitantes.
+            </p>
+          ) : (
+            <>
+              <p className="hint">
+                Las citas que ya fueron creadas conservan el nombre con el que se agendaron. El correo y el rol solo los
+                cambia un administrador.
+              </p>
+              <Aviso aviso={datos.aviso} />
+              <button type="submit" disabled={datos.busy || !cambio}>
+                Guardar cambios
+              </button>
+            </>
+          )}
         </form>
       </Card>
-      {esCuentaDemo(u.email) ? (
+      {esUsuarioDemo(u) ? (
         <Card title="Cambiar contraseña">
           <p className="muted">No disponible en las cuentas de demostración, porque las comparte todo el mundo.</p>
         </Card>

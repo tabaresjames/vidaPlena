@@ -2,7 +2,7 @@ import { mensajeError } from '../lib/errores';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { errorTelefono } from '../lib/fechas';
-import { CLAVE_DEMO, CUENTAS_DEMO, type CuentaDemo } from '../lib/demo';
+import { AVISO_REGISTRO_DEMO, CLAVE_DEMO, CUENTAS_DEMO, DEMO_PUBLICA, type CuentaDemo } from '../lib/demo';
 
 type Modo = 'login' | 'register' | 'reset';
 
@@ -56,6 +56,8 @@ export default function Login() {
       await login(c.email, CLAVE_DEMO);
     } catch (x) {
       setErr(mensajeError(x));
+    } finally {
+      // Si la cuenta quedó bloqueada (desactivada o sin perfil) esta pantalla sigue montada: no dejar los botones inutilizados.
       setBusy(false);
     }
   }
@@ -90,8 +92,15 @@ export default function Login() {
                 aria-describedby="ayuda-nombre"
               />
             </label>
+            {DEMO_PUBLICA && (
+              <p role="note" className="notice aviso">
+                {AVISO_REGISTRO_DEMO}
+              </p>
+            )}
             <p id="ayuda-nombre" className="hint">
-              Escribe tu nombre real: aparecerá en tus citas e historia clínica.
+              {DEMO_PUBLICA
+                ? 'Aparecerá en tus citas e historia clínica.'
+                : 'Escribe tu nombre real: aparecerá en tus citas e historia clínica.'}
             </p>
             <label>
               Teléfono (opcional)

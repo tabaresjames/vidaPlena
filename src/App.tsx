@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import { esCuentaDemo, MENSAJE_DEMO } from './lib/demo';
+import { esUsuarioDemo, MENSAJE_DEMO } from './lib/demo';
 import { usingEmulators } from './lib/firebase';
 import { usePageTitle } from './lib/usePageTitle';
 import Admin from './pages/Admin';
@@ -97,7 +97,7 @@ function Shell() {
       {usingEmulators && (
         <p className="demo">Modo demostración: datos locales de prueba (emulador). No ingrese datos reales.</p>
       )}
-      {esCuentaDemo(user.email) && (
+      {esUsuarioDemo(user) && (
         <p className="demo" role="note">
           {MENSAJE_DEMO}
         </p>

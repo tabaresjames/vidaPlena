@@ -1,3 +1,4 @@
+import { AVISO_REGISTRO_DEMO, DEMO_PUBLICA } from '../lib/demo';
 import { usePageTitle } from '../lib/usePageTitle';
 
 /** Política de privacidad de referencia. Estática: se puede abrir sin iniciar sesión (se enlaza desde el registro). */
@@ -10,6 +11,11 @@ export default function Privacidad() {
         Texto de referencia para un proyecto de portafolio con datos de demostración. Una clínica real debe revisarlo
         con asesoría jurídica antes de operar (Ley 1581 de 2012, Decreto 1377 de 2013 y Resolución 1995 de 1999).
       </p>
+      {DEMO_PUBLICA && (
+        <p role="note" className="notice error">
+          {AVISO_REGISTRO_DEMO}
+        </p>
+      )}
       <h2>Qué datos recogemos</h2>
       <ul>
         <li>Identificación y contacto: nombre, apellido, correo electrónico y teléfono (opcional).</li>

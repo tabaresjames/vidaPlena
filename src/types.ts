@@ -11,6 +11,8 @@ export interface Usuario {
   rol: Rol;
   activo: boolean;
   especialidadId?: string;
+  /** Cuenta de demostración pública (clave a la vista de todos): las reglas le quitan poder de administración. */
+  demo?: boolean;
 }
 export interface Especialidad {
   id: string;
